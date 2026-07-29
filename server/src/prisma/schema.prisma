@@ -1,0 +1,218 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum JournalLineType {
+  DEBIT
+  CREDIT
+}
+
+enum ExpenseStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String             @id @default(uuid())
+  email        String             @unique
+  fullName     String
+  passwordHash String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  deletedAt    DateTime?
+
+  organizations UserOrganization[]
+  expensesCreated Expense[]      @relation("ExpenseCreatedBy")
+
+  @@map("users")
+}
+
+model Organization {
+  id             String             @id @default(uuid())
+  name           String
+  slug           String             @unique
+  currency       String             @default("NGN")
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  deletedAt      DateTime?
+
+  users          UserOrganization[]
+  accounts       Account[]
+  expenses       Expense[]
+  categories     Category[]
+  documents      Document[]
+  journalEntries JournalEntry[]
+  auditLogs      AuditLog[]
+
+  @@map("organizations")
+}
+
+model UserOrganization {
+  id             String       @id @default(uuid())
+  userId         String
+  organizationId String
+  role           String       @default("ADMIN") // ADMIN, ACCOUNTANT, MANAGER, MEMBER
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@map("user_organizations")
+}
+
+model Account {
+  id             String       @id @default(uuid())
+  organizationId String
+  code           String       // e.g. "1010" (GTBank), "5010" (Fuel)
+  name           String       // Account Name
+  type           AccountType  
+  balance        Decimal      @default(0.00) @db.Decimal(14, 2)
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  journalLines   JournalLine[]
+  expenses       Expense[]
+
+  @@unique([organizationId, code])
+  @@map("accounts")
+}
+
+model JournalEntry {
+  id             String        @id @default(uuid())
+  organizationId String
+  entryNumber    String        // JE-2026-00001
+  date           DateTime      @default(now())
+  description    String
+  sourceType     String        // EXPENSE, INVOICE, INCOME, MANUAL
+  sourceId       String?       // ID of source entity
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lines          JournalLine[]
+
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id             String          @id @default(uuid())
+  journalEntryId String
+  accountId      String
+  type           JournalLineType // DEBIT or CREDIT
+  amount         Decimal         @db.Decimal(14, 2)
+
+  journalEntry   JournalEntry    @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account        Account         @relation(fields: [accountId], references: [id])
+
+  @@map("journal_lines")
+}
+
+model Category {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  color          String       @default("#3B82F6")
+  icon           String       @default("tag")
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenses       Expense[]
+
+  @@unique([organizationId, name])
+  @@map("categories")
+}
+
+model Expense {
+  id             String        @id @default(uuid())
+  organizationId String
+  categoryId     String
+  accountId      String?       // Payment Account (GTBank, Cash, Opay)
+  title          String
+  description    String?
+  amount         Decimal       @db.Decimal(14, 2)
+  currency       String        @default("NGN")
+  vendor         String
+  paymentMethod  String        // Cash, Bank Transfer, POS, Opay
+  expenseDate    DateTime
+  status         ExpenseStatus @default(APPROVED)
+  documentId     String?       // Reference to receipt document
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category       Category      @relation(fields: [categoryId], references: [id])
+  account        Account?      @relation(fields: [accountId], references: [id])
+  creator        User          @relation("ExpenseCreatedBy", fields: [createdBy], references: [id])
+  document       Document?     @relation(fields: [documentId], references: [id])
+
+  @@map("expenses")
+}
+
+model Document {
+  id             String       @id @default(uuid())
+  organizationId String
+  filename       String
+  mimeType       String
+  size           Int
+  hash           String       // SHA-256
+  storageKey     String       // Local/S3 storage key
+  uploadedBy     String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenses       Expense[]
+
+  @@map("documents")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  actorId        String       // User ID
+  action         String       // EXPENSE_CREATED, JOURNAL_ENTRY_POSTED, etc.
+  entity         String       // Expense, JournalEntry, User
+  entityId       String
+  oldValue       Json?
+  newValue       Json?
+  ipAddress      String?
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}
