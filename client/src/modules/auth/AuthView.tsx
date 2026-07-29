@@ -23,9 +23,10 @@ export const AuthView: React.FC = () => {
     try {
       const endpoint = isRegister ? '/auth/register' : '/auth/login';
       const res = await api.post(endpoint, formData);
-      login(res.data);
+      const payload = res.data?.data || res.data;
+      login(payload);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Authentication failed');
+      setError(err.response?.data?.message || err.response?.data?.error || 'Authentication failed');
     } finally {
       setLoading(false);
     }
