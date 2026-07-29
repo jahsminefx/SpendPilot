@@ -7,6 +7,7 @@ import { authenticateJwt, requireTenant } from './core/middleware/auth.middlewar
 import { identityRouter } from './modules/identity/identity.routes.js';
 import { expenseRouter } from './modules/expense/expense.routes.js';
 import { ledgerRouter } from './modules/ledger/ledger.routes.js';
+import { budgetRouter } from './modules/budgets/budgets.routes.js';
 import { setupExpenseEventHandlers } from './modules/expense/expense.events.js';
 
 const app = express();
@@ -28,6 +29,7 @@ app.get('/health', (req, res) => {
 app.use('/api/v1/auth', identityRouter);
 app.use('/api/v1/expenses', authenticateJwt, requireTenant, expenseRouter);
 app.use('/api/v1/ledger', authenticateJwt, requireTenant, ledgerRouter);
+app.use('/api/v1/budgets', authenticateJwt, requireTenant, budgetRouter);
 
 // 5. Global Error Handler
 app.use(errorHandler);

@@ -1,4 +1,3 @@
-// In-memory / Mock DB layer fallback for environment without Prisma Engine binaries
 class InMemoryDb {
   private users: any[] = [];
   private organizations: any[] = [];
@@ -9,6 +8,9 @@ class InMemoryDb {
   private journalEntries: any[] = [];
   private journalLines: any[] = [];
   private auditLogs: any[] = [];
+  private budgets: any[] = [];
+  private expenseComments: any[] = [];
+  private notifications: any[] = [];
 
   public user = {
     findUnique: async ({ where }: any) => this.users.find(u => u.email === where.email || u.id === where.id) || null,
@@ -125,6 +127,37 @@ class InMemoryDb {
     },
     findMany: async ({ where }: any) => {
       return this.journalEntries.filter(je => je.organizationId === where.organizationId);
+    }
+  };
+
+  public budget = {
+    create: async ({ data }: any) => {
+      const newBudget = {
+        id: `bdg_${Date.now()}`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        ...data,
+        category: this.categories.find(c => c.id === data.categoryId) || { name: 'General', color: '#3B82F6' },
+      };
+      this.budgets.push(newBudget);
+      return newBudget;
+    },
+    findMany: async ({ where }: any) => {
+      return this.budgets.filter(b => b.organizationId === where.organizationId);
+    },
+    findFirst: async ({ where }: any) => {
+      return this.budgets.find(b => b.organizationId === where.organizationId && b.categoryId === where.categoryId) || null;
+    }
+  };
+
+  public notification = {
+    create: async ({ data }: any) => {
+      const notif = { id: `notif_${Date.now()}`, isRead: false, createdAt: new Date(), ...data };
+      this.notifications.push(notif);
+      return notif;
+    },
+    findMany: async ({ where }: any) => {
+      return this.notifications.filter(n => n.organizationId === where.organizationId);
     }
   };
 

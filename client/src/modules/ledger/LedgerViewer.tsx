@@ -14,8 +14,10 @@ export const LedgerViewer: React.FC = () => {
           api.get('/ledger/accounts'),
           api.get('/ledger/journal-entries'),
         ]);
-        setAccounts(accRes.data);
-        setJournalEntries(jeRes.data);
+        const accData = accRes.data?.data || accRes.data;
+        const jeData = jeRes.data?.data || jeRes.data;
+        setAccounts(Array.isArray(accData) ? accData : []);
+        setJournalEntries(Array.isArray(jeData) ? jeData : []);
       } catch (err) {
         console.error('Failed to load ledger data', err);
       } finally {

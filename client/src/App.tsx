@@ -5,6 +5,7 @@ import { Navigation } from './components/Navigation';
 import { DashboardOverview } from './modules/dashboard/DashboardOverview';
 import { ExpenseList } from './modules/expenses/ExpenseList';
 import { LedgerViewer } from './modules/ledger/LedgerViewer';
+import { BudgetList } from './modules/budgets/BudgetList';
 import { AuthView } from './modules/auth/AuthView';
 import { api } from './api/axios';
 
@@ -25,21 +26,29 @@ import { LegalPage } from './pages/LegalPage';
 // Protected App Workspace Layout
 export const AppWorkspace: React.FC = () => {
   const { token, organization } = useAuth();
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'expenses' | 'ledger'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'expenses' | 'ledger' | 'budgets'>('dashboard');
   const [expenses, setExpenses] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [budgets, setBudgets] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchAppData = async () => {
     if (!token || !organization) return;
     setLoading(true);
     try {
-      const [expRes, catRes] = await Promise.all([
+      const [expRes, catRes, bdgRes] = await Promise.all([
         api.get('/expenses'),
         api.get('/expenses/categories'),
+        api.get('/budgets'),
       ]);
-      setExpenses(expRes.data);
-      setCategories(catRes.data);
+
+      const expData = expRes.data?.data || expRes.data;
+      const catData = catRes.data?.data || catRes.data;
+      const bdgData = bdgRes.data?.data || bdgRes.data;
+
+      setExpenses(Array.isArray(expData) ? expData : []);
+      setCategories(Array.isArray(catData) ? catData : []);
+      setBudgets(Array.isArray(bdgData) ? bdgData : []);
     } catch (err) {
       console.error('Failed to fetch app data', err);
     } finally {
@@ -64,6 +73,9 @@ export const AppWorkspace: React.FC = () => {
           <ExpenseList expenses={expenses} categories={categories} onExpenseAdded={fetchAppData} />
         )}
         {activeTab === 'ledger' && <LedgerViewer />}
+        {activeTab === 'budgets' && (
+          <BudgetList budgets={budgets} categories={categories} onBudgetAdded={fetchAppData} />
+        )}
       </main>
     </div>
   );

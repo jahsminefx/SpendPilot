@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../../core/middleware/auth.middleware.js';
 import { LedgerService } from './ledger.service.js';
+import { sendSuccess } from '../../core/utils/response.js';
 
 const ledgerService = new LedgerService();
 
@@ -8,7 +9,7 @@ export class LedgerController {
   public async getAccounts(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const accounts = await ledgerService.getAccounts(req.organizationId!);
-      res.status(200).json(accounts);
+      return sendSuccess(res, accounts, 'Chart of accounts retrieved successfully');
     } catch (error) {
       next(error);
     }
@@ -17,7 +18,7 @@ export class LedgerController {
   public async getJournalEntries(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const entries = await ledgerService.getJournalEntries(req.organizationId!);
-      res.status(200).json(entries);
+      return sendSuccess(res, entries, 'Journal entries retrieved successfully');
     } catch (error) {
       next(error);
     }

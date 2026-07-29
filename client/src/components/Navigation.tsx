@@ -1,10 +1,10 @@
 import React from 'react';
-import { LayoutDashboard, Receipt, BookOpen, LogOut, Building2, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Receipt, BookOpen, PieChart, LogOut, Building2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface NavigationProps {
-  activeTab: 'dashboard' | 'expenses' | 'ledger';
-  setActiveTab: (tab: 'dashboard' | 'expenses' | 'ledger') => void;
+  activeTab: 'dashboard' | 'expenses' | 'ledger' | 'budgets';
+  setActiveTab: (tab: 'dashboard' | 'expenses' | 'ledger' | 'budgets') => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({ activeTab, setActiveTab }) => {
@@ -71,6 +71,18 @@ export const Navigation: React.FC<NavigationProps> = ({ activeTab, setActiveTab 
           >
             <BookOpen className="w-4 h-4" />
             Double-Entry Ledger
+          </button>
+
+          <button
+            onClick={() => setActiveTab('budgets')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === 'budgets'
+                ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+            }`}
+          >
+            <PieChart className="w-4 h-4" />
+            Budgets
           </button>
         </nav>
       </div>

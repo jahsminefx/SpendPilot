@@ -27,39 +27,65 @@ enum ExpenseStatus {
   REJECTED
 }
 
-model User {
-  id           String             @id @default(uuid())
-  email        String             @unique
-  fullName     String
-  passwordHash String
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  deletedAt    DateTime?
+enum BudgetPeriod {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
 
-  organizations UserOrganization[]
-  expensesCreated Expense[]      @relation("ExpenseCreatedBy")
+enum NotificationType {
+  BUDGET_EXCEEDED
+  EXPENSE_APPROVAL_REQUESTED
+  EXPENSE_APPROVED
+  EXPENSE_REJECTED
+  SYSTEM
+}
+
+model User {
+  id               String             @id @default(uuid())
+  email            String             @unique
+  fullName         String
+  passwordHash     String
+  avatarUrl        String?
+  isVerified       Boolean            @default(false)
+  twoFactorEnabled Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  organizations    UserOrganization[]
+  expensesCreated  Expense[]          @relation("ExpenseCreatedBy")
+  auditLogs        AuditLog[]         @relation("AuditActor")
+  expenseComments  ExpenseComment[]
+  notifications    Notification[]
 
   @@map("users")
 }
 
 model Organization {
-  id             String             @id @default(uuid())
-  name           String
-  slug           String             @unique
-  currency       String             @default("NGN")
-  createdBy      String
-  updatedBy      String
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  deletedAt      DateTime?
+  id              String             @id @default(uuid())
+  name            String
+  slug            String             @unique
+  currency        String             @default("NGN")
+  country         String             @default("NG")
+  fiscalYearStart Int                @default(1)
+  createdBy       String
+  updatedBy       String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deletedAt       DateTime?
 
-  users          UserOrganization[]
-  accounts       Account[]
-  expenses       Expense[]
-  categories     Category[]
-  documents      Document[]
-  journalEntries JournalEntry[]
-  auditLogs      AuditLog[]
+  users           UserOrganization[]
+  accounts        Account[]
+  expenses        Expense[]
+  categories      Category[]
+  documents       Document[]
+  journalEntries  JournalEntry[]
+  auditLogs       AuditLog[]
+  budgets         Budget[]
+  roles           Role[]
+  featureFlags    FeatureFlag[]
+  notifications   Notification[]
 
   @@map("organizations")
 }
@@ -68,24 +94,65 @@ model UserOrganization {
   id             String       @id @default(uuid())
   userId         String
   organizationId String
-  role           String       @default("ADMIN") // ADMIN, ACCOUNTANT, MANAGER, MEMBER
+  roleId         String
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           Role         @relation(fields: [roleId], references: [id])
 
   @@unique([userId, organizationId])
   @@map("user_organizations")
+}
+
+model Role {
+  id             String           @id @default(uuid())
+  organizationId String
+  name           String           // Admin, Accountant, Manager, Cashier, Member
+  description    String?
+  isSystemRole   Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions    RolePermission[]
+  userOrgs       UserOrganization[]
+
+  @@unique([organizationId, name])
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  code        String           @unique // e.g., "expense:create", "budget:create"
+  domain      String           
+  description String
+
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
 }
 
 model Account {
   id             String       @id @default(uuid())
   organizationId String
   code           String       // e.g. "1010" (GTBank), "5010" (Fuel)
-  name           String       // Account Name
+  name           String
   type           AccountType  
   balance        Decimal      @default(0.00) @db.Decimal(14, 2)
+  isSystem       Boolean      @default(false)
   createdBy      String
   updatedBy      String
   createdAt      DateTime     @default(now())
@@ -106,8 +173,8 @@ model JournalEntry {
   entryNumber    String        // JE-2026-00001
   date           DateTime      @default(now())
   description    String
-  sourceType     String        // EXPENSE, INVOICE, INCOME, MANUAL
-  sourceId       String?       // ID of source entity
+  sourceType     String        // EXPENSE, INVOICE, INCOME, PAYROLL, MANUAL
+  sourceId       String?       
   createdBy      String
   updatedBy      String
   createdAt      DateTime      @default(now())
@@ -147,38 +214,91 @@ model Category {
 
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   expenses       Expense[]
+  budgets        Budget[]
 
   @@unique([organizationId, name])
   @@map("categories")
 }
 
 model Expense {
-  id             String        @id @default(uuid())
+  id             String          @id @default(uuid())
   organizationId String
   categoryId     String
-  accountId      String?       // Payment Account (GTBank, Cash, Opay)
+  accountId      String?       
   title          String
   description    String?
-  amount         Decimal       @db.Decimal(14, 2)
-  currency       String        @default("NGN")
+  amount         Decimal         @db.Decimal(14, 2)
+  currency       String          @default("NGN")
   vendor         String
-  paymentMethod  String        // Cash, Bank Transfer, POS, Opay
+  paymentMethod  String          // GTBank, Cash, Opay, POS Wallet
   expenseDate    DateTime
-  status         ExpenseStatus @default(APPROVED)
-  documentId     String?       // Reference to receipt document
+  status         ExpenseStatus   @default(APPROVED)
+  documentId     String?       
   createdBy      String
   updatedBy      String
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?
 
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  category       Category      @relation(fields: [categoryId], references: [id])
-  account        Account?      @relation(fields: [accountId], references: [id])
-  creator        User          @relation("ExpenseCreatedBy", fields: [createdBy], references: [id])
-  document       Document?     @relation(fields: [documentId], references: [id])
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category       Category        @relation(fields: [categoryId], references: [id])
+  account        Account?        @relation(fields: [accountId], references: [id])
+  creator        User            @relation("ExpenseCreatedBy", fields: [createdBy], references: [id])
+  document       Document?       @relation(fields: [documentId], references: [id])
+  comments       ExpenseComment[]
 
   @@map("expenses")
+}
+
+model Budget {
+  id             String       @id @default(uuid())
+  organizationId String
+  categoryId     String
+  amount         Decimal      @db.Decimal(14, 2)
+  period         BudgetPeriod @default(MONTHLY)
+  startDate      DateTime
+  endDate        DateTime
+  notifyThreshold Int         @default(80) // Notify at 80% threshold
+  createdBy      String
+  updatedBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category       Category     @relation(fields: [categoryId], references: [id])
+
+  @@map("budgets")
+}
+
+model ExpenseComment {
+  id             String       @id @default(uuid())
+  expenseId      String
+  userId         String
+  content        String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  expense        Expense      @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@map("expense_comments")
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  organizationId String
+  userId         String
+  type           NotificationType
+  title          String
+  message        String
+  isRead         Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
 }
 
 model Document {
@@ -187,8 +307,8 @@ model Document {
   filename       String
   mimeType       String
   size           Int
-  hash           String       // SHA-256
-  storageKey     String       // Local/S3 storage key
+  hash           String       
+  storageKey     String       
   uploadedBy     String
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -203,9 +323,9 @@ model Document {
 model AuditLog {
   id             String       @id @default(uuid())
   organizationId String
-  actorId        String       // User ID
-  action         String       // EXPENSE_CREATED, JOURNAL_ENTRY_POSTED, etc.
-  entity         String       // Expense, JournalEntry, User
+  actorId        String       
+  action         String       
+  entity         String       
   entityId       String
   oldValue       Json?
   newValue       Json?
@@ -213,6 +333,20 @@ model AuditLog {
   createdAt      DateTime     @default(now())
 
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User         @relation("AuditActor", fields: [actorId], references: [id])
 
   @@map("audit_logs")
+}
+
+model FeatureFlag {
+  id             String       @id @default(uuid())
+  organizationId String
+  featureCode    String       
+  isEnabled      Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, featureCode])
+  @@map("feature_flags")
 }
