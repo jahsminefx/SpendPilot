@@ -10,6 +10,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().default('spendpilot_super_secret_jwt_key_2026'),
   JWT_REFRESH_SECRET: z.string().default('spendpilot_super_secret_refresh_key_2026'),
   CORS_ORIGIN: z.string().default('*'),
+  OPENROUTER_API_KEY: z.string().optional().default(''),
 });
 
 export const env = envSchema.parse(process.env);

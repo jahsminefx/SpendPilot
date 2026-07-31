@@ -17,6 +17,7 @@ import { recurringRouter } from './modules/recurring/recurring.routes.js';
 import { vendorRouter } from './modules/vendors/vendors.routes.js';
 import { receiptRouter } from './modules/receipts/receipts.routes.js';
 import { periodLockRouter } from './modules/periodlock/periodlock.routes.js';
+import { aiRouter } from './modules/ai/ai.routes.js';
 import { setupExpenseEventHandlers } from './modules/expense/expense.events.js';
 
 const app = express();
@@ -43,6 +44,7 @@ app.use('/api/v1/recurring', authenticateJwt, requireTenant, recurringRouter);
 app.use('/api/v1/vendors', authenticateJwt, requireTenant, vendorRouter);
 app.use('/api/v1/receipts', authenticateJwt, requireTenant, receiptRouter);
 app.use('/api/v1/period-lock', authenticateJwt, requireTenant, periodLockRouter);
+app.use('/api/v1/ai', authenticateJwt, requireTenant, aiRouter);
 app.use('/api/v1/ledger', authenticateJwt, requireTenant, ledgerRouter);
 app.use('/api/v1/budgets', authenticateJwt, requireTenant, budgetRouter);
 app.use('/api/v1/accounts', authenticateJwt, requireTenant, accountRouter);

@@ -415,6 +415,40 @@ export const handleBrowserStorageRequest = async (method, url, data) => {
     return { data: { isLocked: false, message: 'Period lock status retrieved' } };
   }
 
+  // AI Assistant Endpoints
+  if (cleanUrl.startsWith('ai')) {
+    if (cleanUrl.includes('parse-transaction')) {
+      const isIncome = data.text?.toLowerCase().includes('received') || data.text?.toLowerCase().includes('retainer') || data.text?.toLowerCase().includes('sales');
+      return {
+        data: {
+          data: {
+            type: isIncome ? 'INCOME' : 'EXPENSE',
+            title: data.text || 'Generator Diesel Fuel',
+            amount: 45000,
+            vendorOrCustomer: isIncome ? 'Dangote Logistics' : 'TotalEnergies Station',
+            paymentMethod: 'GTBank Transfer',
+            suggestedCategory: 'Fuel',
+            notes: 'Parsed via AI Assistant',
+          },
+        },
+      };
+    }
+    if (cleanUrl.includes('insights')) {
+      return {
+        data: {
+          data: {
+            healthStatus: 'Healthy Business',
+            recommendations: [
+              'Keep your fuel spending under ₦100,000 to maintain positive cash margin.',
+              'Collect pending client retainers before August 15th.',
+              'Your cash liquidity is strong across GTBank and POS wallets.',
+            ],
+          },
+        },
+      };
+    }
+  }
+
   // Fallback default response
   return { data: { data: [], message: 'Success' } };
 };

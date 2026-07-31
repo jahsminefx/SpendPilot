@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard,
+  Sparkles,
   Receipt,
   TrendingUp,
   ShieldCheck,
@@ -23,6 +24,7 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'ai-assistant', label: 'SpendPilot AI', icon: Sparkles, badge: 'AI CFO' },
     { id: 'income', label: 'Money Received', icon: TrendingUp },
     { id: 'expenses', label: 'Money Spent', icon: Receipt },
     { id: 'accounts', label: 'Business Accounts', icon: Landmark },
@@ -72,14 +74,21 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                   isActive
                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {item.label}
+                <div className="flex items-center gap-3">
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </div>
+                {item.badge && (
+                  <span className="text-[9px] font-extrabold bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 px-1.5 py-0.5 rounded font-mono">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}

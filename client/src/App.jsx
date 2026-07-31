@@ -23,9 +23,12 @@ import { PeriodLockModal } from './modules/periodlock/PeriodLockModal';
 import { NotificationCenter } from './modules/alerts/NotificationCenter';
 import { AddExpenseModal } from './modules/expenses/AddExpenseModal';
 import { AddIncomeModal } from './modules/income/AddIncomeModal';
+import { AiAssistantModal } from './modules/ai/AiAssistantModal';
+import { SpendPilotAiView } from './modules/ai/SpendPilotAiView';
+import { FloatingAiChatWidget } from './modules/ai/FloatingAiChatWidget';
 import { AuthView } from './modules/auth/AuthView';
 import { api } from './api/axios';
-import { Search, Bell, Download, Lock, HelpCircle } from 'lucide-react';
+import { Search, Bell, Download, Lock, HelpCircle, Sparkles } from 'lucide-react';
 
 // Marketing Pages
 import { HomePage } from './pages/HomePage';
@@ -60,6 +63,7 @@ export const AppWorkspace = () => {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddIncomeOpen, setIsAddIncomeOpen] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   const fetchAppData = async () => {
     if (!token || !organization) return;
@@ -111,7 +115,7 @@ export const AppWorkspace = () => {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen bg-slate-950 text-slate-100 relative overflow-hidden">
       <Navigation activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header Bar with Global Tools */}
@@ -128,6 +132,13 @@ export const AppWorkspace = () => {
 
           {/* Action Icons */}
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsAiModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 rounded-xl text-xs font-bold transition-all shadow-sm"
+              title="SpendPilot AI Modal"
+            >
+              <Sparkles className="w-4 h-4" /> SpendPilot AI
+            </button>
             <button
               onClick={() => setIsWizardOpen(true)}
               className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
@@ -171,6 +182,14 @@ export const AppWorkspace = () => {
               onQuickAction={handleQuickAction}
             />
           )}
+          {activeTab === 'ai-assistant' && (
+            <SpendPilotAiView
+              expenses={expenses}
+              incomes={incomes}
+              accounts={accounts}
+              onTransactionRecorded={fetchAppData}
+            />
+          )}
           {activeTab === 'income' && (
             <IncomeList
               incomes={incomes}
@@ -206,6 +225,9 @@ export const AppWorkspace = () => {
           {activeTab === 'settings' && <SettingsView />}
         </main>
       </div>
+
+      {/* Global Movable Floating AI Chat Widget across all pages */}
+      <FloatingAiChatWidget onTransactionRecorded={fetchAppData} />
 
       {/* Global Modals & Drawers */}
       <GlobalSearchModal
@@ -260,6 +282,16 @@ export const AppWorkspace = () => {
           onClose={() => setIsAddIncomeOpen(false)}
           onSuccess={() => {
             setIsAddIncomeOpen(false);
+            fetchAppData();
+          }}
+        />
+      )}
+
+      {isAiModalOpen && (
+        <AiAssistantModal
+          onClose={() => setIsAiModalOpen(false)}
+          onSuccess={() => {
+            setIsAiModalOpen(false);
             fetchAppData();
           }}
         />
