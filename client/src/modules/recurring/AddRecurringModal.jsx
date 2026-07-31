@@ -27,7 +27,7 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
       });
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to create recurring transaction');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't save this recurring payment. Please check the details and try again.");
     } finally {
       setLoading(false);
     }
@@ -41,7 +41,7 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
             <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
               <RefreshCw className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Create Recurring Schedule</h3>
+            <h3 className="text-lg font-bold text-white">Set Up Recurring Payment</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -56,11 +56,11 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Title / Description</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">What is this recurring payment for?</label>
             <input
               type="text"
               required
-              placeholder="e.g. Monthly Office Internet Subscription"
+              placeholder="e.g. Monthly office internet subscription"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
@@ -69,14 +69,14 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Type</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Type of Payment</label>
               <select
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
               >
-                <option value="EXPENSE">Expense Outflow</option>
-                <option value="INCOME">Income Revenue</option>
+                <option value="EXPENSE">Money Out (Expense)</option>
+                <option value="INCOME">Money In (Income)</option>
               </select>
             </div>
 
@@ -96,7 +96,7 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Frequency</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">How often?</label>
               <select
                 value={formData.frequency}
                 onChange={(e) => setFormData({ ...formData, frequency: e.target.value })}
@@ -105,13 +105,13 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
                 <option value="DAILY">Daily</option>
                 <option value="WEEKLY">Weekly</option>
                 <option value="MONTHLY">Monthly</option>
-                <option value="QUARTERLY">Quarterly</option>
+                <option value="QUARTERLY">Every 3 Months</option>
                 <option value="YEARLY">Yearly</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Next Run Date</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Next Payment Date</label>
               <input
                 type="date"
                 required
@@ -131,7 +131,7 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
               className="rounded bg-slate-950 border-slate-800 text-indigo-500 focus:ring-indigo-500"
             />
             <label htmlFor="autoPost" className="text-xs text-slate-300 font-medium cursor-pointer">
-              Auto-post balanced entry on run date
+              Automatically record this payment on the due date
             </label>
           </div>
 
@@ -145,7 +145,7 @@ export const AddRecurringModal = ({ onClose, onSuccess }) => {
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-indigo-600/25"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Save Recurring Schedule
+              Save Recurring Payment
             </button>
           </div>
         </form>

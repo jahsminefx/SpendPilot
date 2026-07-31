@@ -19,7 +19,7 @@ export const VendorList = () => {
       const data = res.data?.data || res.data;
       setVendors(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error('Failed to fetch vendors', err);
+      console.error('Failed to fetch suppliers', err);
     } finally {
       setLoading(false);
     }
@@ -43,38 +43,38 @@ export const VendorList = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Vendor & Supplier Management</h2>
-          <p className="text-sm text-slate-400">Track supplier profiles, payment history, tax IDs, and total spend</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Suppliers & Vendors</h2>
+          <p className="text-sm text-slate-400">Manage supplier profiles, payment history, tax IDs, and total spend</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-sky-500/25 active:scale-95"
         >
           <Plus className="w-4 h-4" />
-          Add Vendor
+          Add Supplier
         </button>
       </div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <MetricCard
-          title="Total Active Vendors"
+          title="Active Suppliers"
           value={totalVendors}
           subtitle="Registered suppliers & contractors"
           icon={Building2}
           variant="sky"
         />
         <MetricCard
-          title="Total Vendor Disbursements"
+          title="Total Paid to Suppliers"
           value={`₦${totalVendorSpend.toLocaleString()}`}
           subtitle="Combined payout spend"
           icon={FileText}
           variant="emerald"
         />
         <MetricCard
-          title="Largest Vendor Supplier"
+          title="Top Supplier"
           value={topVendor ? topVendor.name : 'N/A'}
-          subtitle={topVendor ? `₦${Number(topVendor.totalSpend).toLocaleString()} spend` : 'No spend data'}
+          subtitle={topVendor ? `₦${Number(topVendor.totalSpend).toLocaleString()} paid` : 'No payments yet'}
           icon={Building2}
           variant="indigo"
         />
@@ -86,7 +86,7 @@ export const VendorList = () => {
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
           <input
             type="text"
-            placeholder="Search vendors by name or category..."
+            placeholder="Search suppliers by name or category..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
@@ -102,7 +102,7 @@ export const VendorList = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Badge variant="default">{v.category || 'Supplier'}</Badge>
-                  <span className="text-xs text-slate-500 font-mono">{v.taxId || 'No TIN'}</span>
+                  <span className="text-xs text-slate-500 font-mono">{v.taxId || 'No Tax ID'}</span>
                 </div>
                 <h4 className="font-bold text-white text-base flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-sky-400" />
@@ -122,11 +122,11 @@ export const VendorList = () => {
 
               <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-slate-500">Total Spend</span>
+                  <span className="text-xs text-slate-500">Total Money Paid</span>
                   <p className="text-lg font-extrabold text-white font-mono">₦{Number(v.totalSpend || 0).toLocaleString()}</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-500">Txns</span>
+                  <span className="text-xs text-slate-500">Payments</span>
                   <p className="text-sm font-bold text-sky-400">{v.transactionCount || 0}</p>
                 </div>
               </div>
@@ -135,14 +135,14 @@ export const VendorList = () => {
         </div>
       ) : (
         <EmptyState
-          title="No Vendor Profiles Found"
-          description="Register suppliers and contractors to maintain payment history and TIN details."
+          title="No suppliers added yet."
+          description="Add your suppliers and contractors to keep track of payment history and contact details."
           action={
             <button
               onClick={() => setIsModalOpen(true)}
               className="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm rounded-xl"
             >
-              Add First Vendor
+              Add First Supplier
             </button>
           }
         />

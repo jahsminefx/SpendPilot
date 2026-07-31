@@ -23,19 +23,19 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'income', label: 'Income & Revenue', icon: TrendingUp },
-    { id: 'expenses', label: 'Expenses', icon: Receipt },
-    { id: 'accounts', label: 'Cash & Accounts', icon: Landmark },
-    { id: 'reconciliation', label: 'Bank Reconciliation', icon: ShieldCheck },
-    { id: 'recurring', label: 'Recurring Schedules', icon: RefreshCw },
-    { id: 'vendors', label: 'Vendors & Suppliers', icon: Building2 },
+    { id: 'income', label: 'Money Received', icon: TrendingUp },
+    { id: 'expenses', label: 'Money Spent', icon: Receipt },
+    { id: 'accounts', label: 'Business Accounts', icon: Landmark },
+    { id: 'reconciliation', label: 'Bank Matching', icon: ShieldCheck },
+    { id: 'recurring', label: 'Recurring Payments', icon: RefreshCw },
+    { id: 'vendors', label: 'Suppliers & Vendors', icon: Building2 },
     { id: 'receipts', label: 'Receipt Library', icon: ImageIcon },
-    { id: 'ledger', label: 'Double-Entry Ledger', icon: BookOpen },
-    { id: 'budgets', label: 'Budgets & Overruns', icon: PieChart },
-    { id: 'calendar', label: 'Financial Calendar', icon: Calendar },
-    { id: 'activity', label: 'Activity Timeline', icon: Activity },
-    { id: 'reports', label: 'Financial Reports', icon: FileText },
-    { id: 'settings', label: 'Settings & Audit', icon: Settings },
+    { id: 'ledger', label: 'Accounting Records', icon: BookOpen },
+    { id: 'budgets', label: 'Budgets & Limits', icon: PieChart },
+    { id: 'calendar', label: 'Business Calendar', icon: Calendar },
+    { id: 'activity', label: 'Activity Log', icon: Activity },
+    { id: 'reports', label: 'Business Reports', icon: FileText },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
@@ -48,16 +48,16 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
           </div>
           <div>
             <h1 className="font-bold text-lg text-white leading-tight">SpendPilot</h1>
-            <p className="text-xs text-sky-400 font-medium">FinOps SaaS Platform</p>
+            <p className="text-xs text-emerald-400 font-medium">Smart Business Assistant</p>
           </div>
         </div>
 
-        {/* Organization Badge */}
+        {/* Business Name Badge */}
         {organization && (
           <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-3 mb-4 flex items-center gap-3">
             <Building2 className="w-5 h-5 text-slate-400" />
             <div className="overflow-hidden">
-              <p className="text-xs text-slate-400">Organization</p>
+              <p className="text-xs text-slate-400">Your Business</p>
               <p className="text-sm font-semibold text-white truncate">{organization.name}</p>
             </div>
           </div>
@@ -74,7 +74,7 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                   isActive
-                    ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20 font-bold'
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
                 }`}
               >
@@ -96,7 +96,7 @@ export const Navigation = ({ activeTab, setActiveTab }) => {
           <button
             onClick={logout}
             className="p-2 text-slate-400 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
-            title="Logout"
+            title="Log Out"
           >
             <LogOut className="w-4 h-4" />
           </button>

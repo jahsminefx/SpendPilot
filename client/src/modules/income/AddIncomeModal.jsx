@@ -29,7 +29,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
       });
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to record revenue entry');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't save this income record. Please check the amount and try again.");
     } finally {
       setLoading(false);
     }
@@ -39,7 +39,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 space-y-4 shadow-2xl relative">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h3 className="text-lg font-bold text-white">Record Income / Revenue Inflow</h3>
+          <h3 className="text-lg font-bold text-white">Record Money Received</h3>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
           </button>
@@ -54,18 +54,18 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Income Source / Item</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">What was this payment for?</label>
               <input
                 type="text"
                 required
-                placeholder="e.g. Retail Sales Batch #10"
+                placeholder="e.g. Store Sales Batch #10"
                 value={formData.source}
                 onChange={(e) => setFormData({ ...formData, source: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Customer / Client</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Who paid you?</label>
               <input
                 type="text"
                 placeholder="e.g. Dangote Logistics"
@@ -78,7 +78,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Revenue Amount (₦)</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Amount Received (₦)</label>
               <input
                 type="number"
                 step="0.01"
@@ -90,7 +90,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Deposit Account</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Which account was used?</label>
               <select
                 value={formData.accountId}
                 onChange={(e) => setFormData({ ...formData, accountId: e.target.value })}
@@ -120,7 +120,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Date</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Date Received</label>
               <input
                 type="date"
                 required
@@ -132,7 +132,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Reference / Invoice Number (Optional)</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Payment Reference (Optional)</label>
             <input
               type="text"
               placeholder="e.g. INV-2026-0042"
@@ -142,10 +142,8 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
             />
           </div>
 
-          {/* Double-Entry Auto-Posting Banner */}
           <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-xs text-emerald-400">
-            ✓ Auto-posts balanced Double-Entry Journal Entry: <br />
-            <strong>DEBIT</strong> Cash/Bank Account • <strong>CREDIT</strong> Revenue Account
+            ✓ This payment will automatically update your available cash and business accounting records.
           </div>
 
           <div className="flex justify-end gap-3 pt-2 border-t border-slate-800">
@@ -158,7 +156,7 @@ export const AddIncomeModal = ({ accounts = [], categories = [], onClose, onSucc
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-emerald-600/25"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Record & Post Revenue
+              Record Income
             </button>
           </div>
         </form>

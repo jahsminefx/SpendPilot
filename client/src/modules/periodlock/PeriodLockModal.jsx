@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, X, Loader2, ShieldAlert } from 'lucide-react';
+import { Lock, X, Loader2 } from 'lucide-react';
 import { api } from '../../api/axios';
 
 export const PeriodLockModal = ({ onClose, onSuccess }) => {
   const [lockDate, setLockDate] = useState('2026-06-30');
-  const [reason, setReason] = useState('Q2 Books Closed by Administrator');
+  const [reason, setReason] = useState('Monthly books closed by business owner');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -17,7 +17,7 @@ export const PeriodLockModal = ({ onClose, onSuccess }) => {
       await api.post('/period-lock/lock', { lockDate, reason });
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to lock period');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't lock this period. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ export const PeriodLockModal = ({ onClose, onSuccess }) => {
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <Lock className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Close Month & Lock Period</h3>
+            <h3 className="text-lg font-bold text-white">Close & Lock Month</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -57,11 +57,11 @@ export const PeriodLockModal = ({ onClose, onSuccess }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Audit Closing Reason</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Reason for Locking Month</label>
             <input
               type="text"
               required
-              placeholder="e.g. Q2 Books Closed by Administrator"
+              placeholder="e.g. Q2 records verified and closed"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
@@ -69,7 +69,7 @@ export const PeriodLockModal = ({ onClose, onSuccess }) => {
           </div>
 
           <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-400">
-            ⚠ Lock Governance: Prevents editing or deleting historical transactions on or before the effective date without admin reopening permission.
+            ⚠ Notice: Locking a period protects past monthly records from accidental edits or deletions.
           </div>
 
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
@@ -82,7 +82,7 @@ export const PeriodLockModal = ({ onClose, onSuccess }) => {
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-amber-600/25"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Close Month & Lock Period
+              Lock Month Records
             </button>
           </div>
         </form>

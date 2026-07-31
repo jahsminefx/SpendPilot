@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, CheckCircle2, AlertCircle, Percent, Landmark } from 'lucide-react';
+import { Upload, CheckCircle2, AlertCircle, Percent } from 'lucide-react';
 import { MetricCard } from '../../components/ui/MetricCard';
 import { StatementImport } from './StatementImport';
 import { MatchTransactions } from './MatchTransactions';
@@ -43,8 +43,8 @@ export const ReconciliationDashboard = ({ accounts = [] }) => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Bank & POS Reconciliation</h2>
-          <p className="text-sm text-slate-400">Automated CSV statement matching against double-entry ledger</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Bank Matching & Verification</h2>
+          <p className="text-sm text-slate-400">Match bank statement transactions with your business records</p>
         </div>
         <button
           onClick={() => setIsImportModalOpen(true)}
@@ -58,23 +58,23 @@ export const ReconciliationDashboard = ({ accounts = [] }) => {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <MetricCard
-          title="Reconciliation Rate"
+          title="Matching Rate"
           value={`${overview.percentReconciled || 100}%`}
-          subtitle="Statement items verified against ledger"
+          subtitle="Bank transactions verified against records"
           icon={Percent}
           variant="emerald"
         />
         <MetricCard
           title="Matched Transactions"
           value={matched.length}
-          subtitle="Auto-reconciled debit & credit entries"
+          subtitle="Verified payments & deposits"
           icon={CheckCircle2}
           variant="sky"
         />
         <MetricCard
-          title="Outstanding Items"
+          title="Unmatched Items"
           value={unmatched.length}
-          subtitle="Pending manual verification"
+          subtitle="Pending verification"
           icon={AlertCircle}
           variant={unmatched.length > 0 ? 'amber' : 'indigo'}
         />

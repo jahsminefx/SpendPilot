@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, FileText, Image as ImageIcon, Download, Trash2, Search } from 'lucide-react';
+import { Upload, FileText, Image as ImageIcon, Download, Search } from 'lucide-react';
 import { MetricCard } from '../../components/ui/MetricCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { UploadReceiptModal } from './UploadReceiptModal';
@@ -8,7 +8,6 @@ import { api } from '../../api/axios';
 export const ReceiptLibrary = ({ expenses = [] }) => {
   const [receipts, setReceipts] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [previewItem, setPreviewItem] = useState(null);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -37,8 +36,8 @@ export const ReceiptLibrary = ({ expenses = [] }) => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Centralized Receipt Library</h2>
-          <p className="text-sm text-slate-400">Digital vault for business invoice receipts, payment slips, and tax audit compliance</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Receipt Library</h2>
+          <p className="text-sm text-slate-400">Store digital photos and PDFs of your expense receipts for proof of purchase</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
@@ -52,23 +51,23 @@ export const ReceiptLibrary = ({ expenses = [] }) => {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <MetricCard
-          title="Digital Receipts Stored"
+          title="Receipts Saved"
           value={totalReceipts}
-          subtitle="Audit-compliant digital uploads"
+          subtitle="Digital proof of expenses"
           icon={FileText}
           variant="sky"
         />
         <MetricCard
-          title="OCR Readiness"
-          value="100% Enabled"
-          subtitle="Image & PDF parsing pipeline"
+          title="Storage Status"
+          value="100% Secured"
+          subtitle="Protected & searchable"
           icon={ImageIcon}
           variant="emerald"
         />
         <MetricCard
           title="Attached Receipts"
           value={receipts.filter((r) => r.expenseId).length}
-          subtitle="Linked directly to expense entries"
+          subtitle="Linked to specific expense records"
           icon={FileText}
           variant="indigo"
         />
@@ -119,8 +118,8 @@ export const ReceiptLibrary = ({ expenses = [] }) => {
         </div>
       ) : (
         <EmptyState
-          title="No Receipts Stored in Library"
-          description="Upload photo receipts or PDF invoices to maintain proof of business expenses."
+          title="No receipts saved yet"
+          description="Upload photo receipts or PDF invoices to keep proof of your business expenses."
           action={
             <button
               onClick={() => setIsModalOpen(true)}

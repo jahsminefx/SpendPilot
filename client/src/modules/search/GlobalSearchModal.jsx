@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, ArrowRight } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 
 export const GlobalSearchModal = ({ isOpen, onClose, expenses = [], incomes = [], accounts = [], onNavigate }) => {
   const [query, setQuery] = useState('');
@@ -29,7 +29,7 @@ export const GlobalSearchModal = ({ isOpen, onClose, expenses = [], incomes = []
           <input
             type="text"
             autoFocus
-            placeholder="Universal Search across expenses, income, bank accounts, budgets... (Ctrl+K)"
+            placeholder="Search expenses, income, accounts, suppliers... (Ctrl+K)"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
@@ -42,7 +42,7 @@ export const GlobalSearchModal = ({ isOpen, onClose, expenses = [], incomes = []
         <div className="space-y-4 max-h-96 overflow-y-auto text-sm">
           {matchedExpenses.length > 0 && (
             <div>
-              <span className="text-xs font-mono font-bold text-slate-400 uppercase">Expenses ({matchedExpenses.length})</span>
+              <span className="text-xs font-mono font-bold text-slate-400 uppercase">Money Spent ({matchedExpenses.length})</span>
               <div className="mt-2 space-y-1">
                 {matchedExpenses.slice(0, 3).map((exp) => (
                   <div
@@ -63,7 +63,7 @@ export const GlobalSearchModal = ({ isOpen, onClose, expenses = [], incomes = []
 
           {matchedIncomes.length > 0 && (
             <div>
-              <span className="text-xs font-mono font-bold text-emerald-400 uppercase">Income Inflows ({matchedIncomes.length})</span>
+              <span className="text-xs font-mono font-bold text-emerald-400 uppercase">Money Received ({matchedIncomes.length})</span>
               <div className="mt-2 space-y-1">
                 {matchedIncomes.slice(0, 3).map((inc) => (
                   <div

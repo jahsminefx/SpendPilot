@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Loader2, FileCheck, Upload } from 'lucide-react';
+import { X, Loader2, Upload } from 'lucide-react';
 import { api } from '../../api/axios';
 
 export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
@@ -24,7 +24,7 @@ export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fileData) {
-      setError('Please select an image or PDF file to upload');
+      setError('Please select an image or PDF file to upload.');
       return;
     }
     setLoading(true);
@@ -38,7 +38,7 @@ export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
       });
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to upload receipt');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't upload this receipt. Please check the file and try again.");
     } finally {
       setLoading(false);
     }
@@ -52,7 +52,7 @@ export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Upload Expense Receipt</h3>
+            <h3 className="text-lg font-bold text-white">Upload Receipt</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -84,7 +84,7 @@ export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
               onChange={(e) => setExpenseId(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
             >
-              <option value="">Unattached Receipt</option>
+              <option value="">Do not attach to specific expense</option>
               {expenses.map((exp) => (
                 <option key={exp.id} value={exp.id}>
                   {exp.title} (₦{Number(exp.amount).toLocaleString()})
@@ -94,7 +94,7 @@ export const UploadReceiptModal = ({ expenses = [], onClose, onSuccess }) => {
           </div>
 
           <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3 text-xs text-sky-400">
-            ✓ OCR Ready Architecture: Uploaded receipts can be previewed, downloaded, or processed by AI scanner.
+            ✓ Uploaded receipts can be downloaded anytime for proof of purchase and tax readiness.
           </div>
 
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">

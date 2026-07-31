@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, X, FileSpreadsheet, FileText, CheckCircle2 } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 export const ExportCenterModal = ({ expenses = [], incomes = [], accounts = [], onClose }) => {
   const [exportType, setExportType] = useState('expenses');
@@ -29,7 +29,7 @@ export const ExportCenterModal = ({ expenses = [], incomes = [], accounts = [], 
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <Download className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Centralized Export Center</h3>
+            <h3 className="text-lg font-bold text-white">Download Business Data</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -38,20 +38,20 @@ export const ExportCenterModal = ({ expenses = [], incomes = [], accounts = [], 
 
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Select Dataset to Export</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Select Data to Download</label>
             <select
               value={exportType}
               onChange={(e) => setExportType(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
             >
-              <option value="expenses">Expense Records ({expenses.length})</option>
-              <option value="income">Revenue & Income Inflows ({incomes.length})</option>
-              <option value="accounts">Bank & Cash Accounts ({accounts.length})</option>
+              <option value="expenses">Money Spent Records ({expenses.length})</option>
+              <option value="income">Money Received Records ({incomes.length})</option>
+              <option value="accounts">Business Accounts ({accounts.length})</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Export Format</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">File Format</label>
             <div className="grid grid-cols-3 gap-2">
               {['CSV', 'Excel', 'PDF'].map((fmt) => (
                 <button
@@ -78,7 +78,7 @@ export const ExportCenterModal = ({ expenses = [], incomes = [], accounts = [], 
               onClick={handleDownload}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-emerald-600/25"
             >
-              <Download className="w-4 h-4" /> Export File
+              <Download className="w-4 h-4" /> Download Report
             </button>
           </div>
         </div>

@@ -29,8 +29,8 @@ export const IncomeList = ({ incomes = [], accounts = [], categories = [], onInc
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Income & Revenue Management</h2>
-          <p className="text-sm text-slate-400">Record sales revenue, client retainers, and track bank inflows</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Money Received</h2>
+          <p className="text-sm text-slate-400">Record sales, client payments, retainers, and bank deposits</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
@@ -44,23 +44,23 @@ export const IncomeList = ({ incomes = [], accounts = [], categories = [], onInc
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <MetricCard
-          title="Total Recorded Revenue"
+          title="Total Money Received"
           value={`₦${totalIncome.toLocaleString()}`}
-          subtitle="YTD Total Bank & Cash Inflows"
+          subtitle="Total bank & cash deposits"
           icon={TrendingUp}
           variant="emerald"
         />
         <MetricCard
-          title="Income Records"
+          title="Payments Received"
           value={recentCount}
-          subtitle="Total verified sales receipts"
+          subtitle="Total verified customer payments"
           icon={ArrowDownRight}
           variant="sky"
         />
         <MetricCard
-          title="Ledger Integration"
-          value="Auto-Posted"
-          subtitle="DEBIT Cash / CREDIT Revenue"
+          title="Accounting Records"
+          value="Auto-Saved"
+          subtitle="Automatically posted to your accounts"
           icon={UserCheck}
           variant="indigo"
         />
@@ -72,7 +72,7 @@ export const IncomeList = ({ incomes = [], accounts = [], categories = [], onInc
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
           <input
             type="text"
-            placeholder="Search income by source, customer, or reference number..."
+            placeholder="Search payments by item, customer, or reference number..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
@@ -87,10 +87,10 @@ export const IncomeList = ({ incomes = [], accounts = [], categories = [], onInc
             <table className="w-full text-left text-sm text-slate-300">
               <thead className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase text-slate-400 font-mono">
                 <tr>
-                  <th className="py-3.5 px-4">Source / Customer</th>
+                  <th className="py-3.5 px-4">Item / Customer</th>
                   <th className="py-3.5 px-4">Amount (₦)</th>
                   <th className="py-3.5 px-4">Payment Method</th>
-                  <th className="py-3.5 px-4">Reference No.</th>
+                  <th className="py-3.5 px-4">Payment Reference</th>
                   <th className="py-3.5 px-4">Date</th>
                   <th className="py-3.5 px-4 text-right">Action</th>
                 </tr>
@@ -133,14 +133,14 @@ export const IncomeList = ({ incomes = [], accounts = [], categories = [], onInc
         </div>
       ) : (
         <EmptyState
-          title="No Income Records Logged"
-          description="Record client revenue or store sales to track total money entering the business."
+          title="No Income Recorded Yet"
+          description="Record sales or customer payments to track all the money coming into your business."
           action={
             <button
               onClick={() => setIsModalOpen(true)}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-xl"
             >
-              Record First Revenue Inflow
+              Record First Income
             </button>
           }
         />

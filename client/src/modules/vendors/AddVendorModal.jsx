@@ -24,7 +24,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
       await api.post('/vendors', formData);
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to add vendor');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't save this supplier. Please check the details and try again.");
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
               <Building2 className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Add New Supplier / Vendor</h3>
+            <h3 className="text-lg font-bold text-white">Add New Supplier</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -53,7 +53,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Vendor / Business Name</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Supplier Business Name</label>
             <input
               type="text"
               required
@@ -69,7 +69,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
               <input
                 type="email"
-                placeholder="sales@vendor.ng"
+                placeholder="sales@supplier.ng"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
@@ -104,7 +104,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Tax Identification (TIN)</label>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">Tax ID / TIN (Optional)</label>
               <input
                 type="text"
                 placeholder="TIN-12345678"
@@ -125,7 +125,7 @@ export const AddVendorModal = ({ onClose, onSuccess }) => {
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-sky-500/25"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Save Vendor Profile
+              Save Supplier
             </button>
           </div>
         </form>

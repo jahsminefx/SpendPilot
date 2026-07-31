@@ -1,235 +1,159 @@
 import React, { useState } from 'react';
-import { Plus, Search, Filter, Receipt, ShoppingBag, Tag } from 'lucide-react';
+import { Plus, Wallet, Search, ArrowUpRight } from 'lucide-react';
 import { MetricCard } from '../../components/ui/MetricCard';
 import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { NairaInput } from '../../components/ui/NairaInput';
-import { DataTable } from '../../components/ui/DataTable';
-import { api } from '../../api/axios';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { AddExpenseModal } from './AddExpenseModal';
 
-export const ExpenseList = ({ expenses = [], categories = [], onExpenseAdded }) => {
+export const ExpenseList = ({ expenses = [], categories = [], accounts = [], onExpenseAdded }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
 
-  const [formData, setFormData] = useState({
-    title: '',
-    amount: '',
-    categoryId: categories[0]?.id || '',
-    vendor: '',
-    paymentMethod: 'GTBank Operating Account',
-    expenseDate: new Date().toISOString().split('T')[0],
-    description: '',
-  });
+  const totalSpent = expenses.reduce((acc, curr) => acc + Number(curr.amount), 0);
+  const recentCount = expenses.length;
 
-  const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
   const filteredExpenses = expenses.filter((e) => {
     const matchesSearch =
-      e.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.vendor?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = !selectedCategory || e.categoryId === selectedCategory;
-    return matchesSearch && matchesCategory;
+      !search ||
+      e.title?.toLowerCase().includes(search.toLowerCase()) ||
+      e.vendor?.toLowerCase().includes(search.toLowerCase());
+    const matchesCat = selectedCategory === 'ALL' || e.categoryId === selectedCategory;
+    return matchesSearch && matchesCat;
   });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      await api.post('/expenses', {
-        ...formData,
-        amount: parseFloat(formData.amount),
-        expenseDate: new Date(formData.expenseDate).toISOString(),
-      });
-      setIsModalOpen(false);
-      onExpenseAdded();
-    } catch (err) {
-      console.error('Failed to log expense', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const columns = [
-    {
-      header: 'Expense & Description',
-      accessor: (row) => (
-        <div>
-          <h4 className="font-bold text-white text-sm">{row.title}</h4>
-          <p className="text-xs text-slate-400">{row.description || 'No notes'}</p>
-        </div>
-      ),
-    },
-    {
-      header: 'Category',
-      accessor: (row) => <Badge variant="info">{row.category?.name || 'General'}</Badge>,
-    },
-    {
-      header: 'Vendor / Merchant',
-      accessor: (row) => <span className="font-medium text-slate-300">{row.vendor}</span>,
-    },
-    {
-      header: 'Payment Channel',
-      accessor: (row) => <span className="text-xs font-mono text-slate-400">{row.paymentMethod}</span>,
-    },
-    {
-      header: 'Date',
-      accessor: (row) => <span className="text-xs font-mono text-slate-400">{new Date(row.expenseDate).toLocaleDateString()}</span>,
-    },
-    {
-      header: 'Amount (₦)',
-      accessor: (row) => (
-        <span className="font-bold font-mono text-red-400 text-base">
-          -₦{Number(row.amount).toLocaleString()}
-        </span>
-      ),
-      className: 'text-right',
-    },
-  ];
 
   return (
     <div className="space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Expense Operations</h2>
-          <p className="text-sm text-slate-400">Capture, filter, and track operational spending across your business</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Money Spent</h2>
+          <p className="text-sm text-slate-400">Record generator diesel, office rent, salaries, and daily business payments</p>
         </div>
-        <Button onClick={() => setIsModalOpen(true)} icon={<Plus className="w-4 h-4" />}>
-          Log Expense
-        </Button>
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-red-600/25 active:scale-95"
+        >
+          <Plus className="w-4 h-4" />
+          Add Expense
+        </button>
       </div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <MetricCard
-          title="Total Expenditure"
+          title="Total Money Spent"
           value={`₦${totalSpent.toLocaleString()}`}
-          subtitle="Total logged expenses"
-          icon={Receipt}
-          variant="red"
+          subtitle="Total recorded expenses"
+          icon={Wallet}
+          variant="rose"
         />
         <MetricCard
-          title="Logged Transactions"
-          value={expenses.length}
-          subtitle="Active expense receipts"
-          icon={ShoppingBag}
-          variant="sky"
+          title="Expenses Recorded"
+          value={recentCount}
+          subtitle="Total verified payouts"
+          icon={ArrowUpRight}
+          variant="amber"
         />
         <MetricCard
-          title="Category Distribution"
-          value={categories.length}
-          subtitle="Operating spending channels"
-          icon={Tag}
-          variant="emerald"
+          title="Accounting Records"
+          value="Auto-Saved"
+          subtitle="Automatically posted to your accounts"
+          icon={Wallet}
+          variant="indigo"
         />
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-        <div className="w-full sm:w-72">
-          <Input
-            placeholder="Search vendor or title..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            icon={<Search className="w-4 h-4 text-slate-400" />}
+      <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-2xl">
+        <div className="relative flex-1 w-full">
+          <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
+          <input
+            type="text"
+            placeholder="Search expenses by item or supplier..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-red-500"
           />
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        </div>
+
+        <select
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value)}
+          className="w-full sm:w-48 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-red-500"
+        >
+          <option value="ALL">All Categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* Data Table */}
-      <DataTable
-        columns={columns}
-        data={filteredExpenses}
-        keyExtractor={(row) => row.id}
-        emptyTitle="No Expenses Logged"
-        emptyDescription="Create your first expense to begin tracking operational cash outflows."
-      />
-
-      {/* Log Expense Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">Log Operational Expense</h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <Input
-                label="Expense Title"
-                required
-                placeholder="e.g. Generator Fuel Supply"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              />
-
-              <NairaInput
-                label="Amount (₦)"
-                required
-                placeholder="45000"
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              />
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
-                  <select
-                    value={formData.categoryId}
-                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <Input
-                  label="Vendor / Supplier"
-                  required
-                  placeholder="e.g. TotalEnergies"
-                  value={formData.vendor}
-                  onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Payment Method</label>
-                <select
-                  value={formData.paymentMethod}
-                  onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
-                >
-                  <option value="GTBank Operating Account">GTBank Operating Account</option>
-                  <option value="OPay POS Wallet">OPay POS Wallet</option>
-                  <option value="Moniepoint POS">Moniepoint POS</option>
-                  <option value="Petty Cash">Petty Cash</option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" loading={loading}>
-                  Save & Post Expense
-                </Button>
-              </div>
-            </form>
+      {/* Expenses Table */}
+      {filteredExpenses.length > 0 ? (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-300">
+              <thead className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase text-slate-400 font-mono">
+                <tr>
+                  <th className="py-3.5 px-4">Item / Supplier</th>
+                  <th className="py-3.5 px-4">Category</th>
+                  <th className="py-3.5 px-4">Amount Spent (₦)</th>
+                  <th className="py-3.5 px-4">Payment Method</th>
+                  <th className="py-3.5 px-4">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {filteredExpenses.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-white">
+                      <div>{exp.title}</div>
+                      <div className="text-xs font-normal text-slate-400">{exp.vendor || 'General Supplier'}</div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Badge variant="default">{exp.category?.name || 'General'}</Badge>
+                    </td>
+                    <td className="py-3.5 px-4 font-extrabold text-slate-100 font-mono">
+                      ₦{Number(exp.amount).toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4">{exp.paymentMethod || 'Bank Transfer'}</td>
+                    <td className="py-3.5 px-4 text-slate-400 text-xs">
+                      {new Date(exp.expenseDate).toLocaleDateString('en-NG', { dateStyle: 'medium' })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
+      ) : (
+        <EmptyState
+          title="You haven't recorded any expenses yet."
+          description="Start by recording your first business expense."
+          action={
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm rounded-xl"
+            >
+              Add First Expense
+            </button>
+          }
+        />
+      )}
+
+      {/* Add Modal */}
+      {isModalOpen && (
+        <AddExpenseModal
+          categories={categories}
+          accounts={accounts}
+          onClose={() => setIsModalOpen(false)}
+          onSuccess={() => {
+            setIsModalOpen(false);
+            onExpenseAdded();
+          }}
+        />
       )}
     </div>
   );

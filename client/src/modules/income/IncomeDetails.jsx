@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ArrowDownRight, Building2, Calendar, FileText, CheckCircle2 } from 'lucide-react';
+import { X, ArrowDownRight } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 
 export const IncomeDetails = ({ income, onClose }) => {
@@ -13,7 +13,7 @@ export const IncomeDetails = ({ income, onClose }) => {
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <ArrowDownRight className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Revenue Entry Details</h3>
+            <h3 className="text-lg font-bold text-white">Payment Details</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -28,7 +28,7 @@ export const IncomeDetails = ({ income, onClose }) => {
 
           <div className="space-y-2.5">
             <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-              <span className="text-slate-400">Income Source</span>
+              <span className="text-slate-400">Payment For</span>
               <span className="font-bold text-white">{income.source}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-800/60">
@@ -40,7 +40,7 @@ export const IncomeDetails = ({ income, onClose }) => {
               <span className="font-medium text-white">{income.paymentMethod}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-              <span className="text-slate-400">Reference No.</span>
+              <span className="text-slate-400">Payment Reference</span>
               <span className="font-mono text-xs text-sky-400">{income.referenceNumber || 'N/A'}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-800/60">
@@ -48,8 +48,8 @@ export const IncomeDetails = ({ income, onClose }) => {
               <span className="font-medium text-white">{new Date(income.incomeDate).toLocaleDateString('en-NG', { dateStyle: 'medium' })}</span>
             </div>
             <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-              <span className="text-slate-400">Ledger Status</span>
-              <Badge variant="success">Balanced Journal Posted</Badge>
+              <span className="text-slate-400">Status</span>
+              <Badge variant="success">Saved to Accounts</Badge>
             </div>
           </div>
         </div>

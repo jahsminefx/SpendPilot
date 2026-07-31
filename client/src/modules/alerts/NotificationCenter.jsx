@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, X, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
-import { api } from '../../api/axios';
+import React, { useState } from 'react';
+import { Bell, X, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export const NotificationCenter = ({ onClose }) => {
-  const [notifications, setNotifications] = useState([
-    { id: '1', title: 'Budget Alert Threshold', message: 'Rent expense reached 87% of monthly allocated cap.', type: 'WARNING', time: '10m ago' },
-    { id: '2', title: 'Income Recorded', message: '₦150,000 received from Dangote Logistics auto-posted to ledger.', type: 'SUCCESS', time: '1h ago' },
+  const [notifications] = useState([
+    { id: '1', title: 'Fuel Budget Alert', message: "You've spent 85% of your monthly Fuel budget limit.", type: 'WARNING', time: '10m ago' },
+    { id: '2', title: 'Payment Received', message: '₦150,000 received from Dangote Logistics recorded in GTBank account.', type: 'SUCCESS', time: '1h ago' },
   ]);
 
   return (
@@ -15,7 +14,7 @@ export const NotificationCenter = ({ onClose }) => {
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div className="flex items-center gap-2">
               <Bell className="w-5 h-5 text-sky-400" />
-              <h3 className="text-base font-bold text-white">Smart FinOps Notifications</h3>
+              <h3 className="text-base font-bold text-white">Smart Business Alerts</h3>
             </div>
             <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
               <X className="w-5 h-5" />

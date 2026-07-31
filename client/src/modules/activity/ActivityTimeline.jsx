@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, Clock, Shield, Search } from 'lucide-react';
+import { Clock, Search } from 'lucide-react';
 import { api } from '../../api/axios';
 
 export const ActivityTimeline = () => {
@@ -30,8 +30,8 @@ export const ActivityTimeline = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">Organization Activity Timeline</h2>
-          <p className="text-sm text-slate-400">Immutable audit log of all financial transactions, settings changes, and user actions</p>
+          <h2 className="text-2xl font-bold text-white tracking-tight">Activity Log</h2>
+          <p className="text-sm text-slate-400">Track all financial payments, updates, and team actions in your business</p>
         </div>
       </div>
 
@@ -40,7 +40,7 @@ export const ActivityTimeline = () => {
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
           <input
             type="text"
-            placeholder="Search activity by action or entity..."
+            placeholder="Search activity by action..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
@@ -60,11 +60,11 @@ export const ActivityTimeline = () => {
                     <Clock className="w-3 h-3" /> {new Date(log.createdAt).toLocaleString('en-NG')}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">Entity: <strong className="text-slate-200">{log.entity}</strong> (ID: {log.entityId})</p>
+                <p className="text-xs text-slate-400">Item: <strong className="text-slate-200">{log.entity}</strong> (ID: {log.entityId})</p>
               </div>
             ))
           ) : (
-            <p className="text-xs text-slate-500 italic">No activity logged yet.</p>
+            <p className="text-xs text-slate-500 italic">No activity recorded yet.</p>
           )}
         </div>
       </div>

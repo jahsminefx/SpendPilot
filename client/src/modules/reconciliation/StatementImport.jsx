@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, FileText, CheckCircle2, Loader2, X } from 'lucide-react';
+import { Upload, X, Loader2 } from 'lucide-react';
 import { api } from '../../api/axios';
 
 export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
@@ -16,7 +16,6 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
     setError('');
 
     try {
-      // Parse CSV lines
       const lines = csvText.trim().split('\n');
       const transactions = lines.map((line) => {
         const [date, description, amount, type, reference] = line.split(',');
@@ -37,7 +36,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
 
       onSuccess();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Failed to import bank statement');
+      setError(err.response?.data?.error || err.response?.data?.message || "We couldn't process this bank statement. Please check the lines and try again.");
     } finally {
       setLoading(false);
     }
@@ -51,7 +50,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">Import Bank Statement (CSV)</h3>
+            <h3 className="text-lg font-bold text-white">Import Bank Statement</h3>
           </div>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
             <X className="w-5 h-5" />
@@ -66,7 +65,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
 
         <form onSubmit={handleImport} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Target Cash / Bank Account</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Which bank account is this statement for?</label>
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
@@ -82,7 +81,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Bank Statement Lines (CSV Format: Date, Description, Amount, Type, Reference)
+              Bank Statement Lines (Date, Description, Amount, Type, Reference)
             </label>
             <textarea
               rows={5}
@@ -94,7 +93,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
           </div>
 
           <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3 text-xs text-sky-400">
-            ✓ Smart Auto-Matching algorithm will compare statement items against recorded expenses and revenue.
+            ✓ SpendPilot will automatically compare these bank lines against your recorded expenses and income.
           </div>
 
           <div className="flex justify-end gap-3 pt-2 border-t border-slate-800">
@@ -107,7 +106,7 @@ export const StatementImport = ({ accounts = [], onClose, onSuccess }) => {
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg shadow-sky-500/25"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              Import & Auto-Match Statement
+              Import & Match Statement
             </button>
           </div>
         </form>

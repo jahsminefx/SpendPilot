@@ -30,7 +30,7 @@ export const AuthView = () => {
     setError('');
 
     if (isRegister && password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Passwords do not match. Please re-type your password.');
       return;
     }
 
@@ -46,7 +46,7 @@ export const AuthView = () => {
       login(resPayload);
       navigate('/app', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Authentication failed');
+      setError(err.response?.data?.message || err.response?.data?.error || 'We couldn’t log you in. Please check your email and password and try again.');
     } finally {
       setLoading(false);
     }
@@ -135,7 +135,7 @@ export const AuthView = () => {
               Welcome Back
             </h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.8)', marginTop: '0.2rem', marginBottom: 0 }}>
-              Log in to manage your business expenses & reports
+              Log in to manage your money, track expenses, and view business reports
             </p>
           </div>
 
@@ -237,7 +237,7 @@ export const AuthView = () => {
                   cursor: 'pointer',
                 }}
               >
-                Fill Demo Credentials
+                Fill Demo Account Credentials
               </button>
             </form>
 
@@ -251,7 +251,7 @@ export const AuthView = () => {
                 color: '#64748B',
               }}
             >
-              Don't have an SME account yet?{' '}
+              Don't have an account yet?{' '}
               <button
                 onClick={() => setIsRegister(true)}
                 style={{
@@ -289,7 +289,6 @@ export const AuthView = () => {
               backgroundColor: '#031E10',
               display: 'flex',
               alignItems: 'center',
-              justify: 'space-between',
               justifyContent: 'space-between',
             }}
           >
@@ -328,7 +327,6 @@ export const AuthView = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justify: 'center',
-                justifyContent: 'center',
                 margin: '0 auto 0.85rem',
                 color: '#FFFFFF',
                 boxShadow: '0 4px 16px rgba(16, 185, 129, 0.4)',
@@ -349,10 +347,10 @@ export const AuthView = () => {
               </svg>
             </div>
             <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.65rem', color: '#FFFFFF', margin: 0 }}>
-              Register SME Account
+              Create Your Account
             </h2>
             <p style={{ fontSize: '0.85rem', color: 'rgba(255, 255, 255, 0.8)', marginTop: '0.2rem', marginBottom: 0 }}>
-              Setup your business expense tracker in seconds
+              Set up your business tracker in less than a minute
             </p>
           </div>
 
@@ -376,10 +374,10 @@ export const AuthView = () => {
 
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1.25rem' }}>
-                <label style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0F172A' }}>Business / Full Name</label>
+                <label style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0F172A' }}>Business or Your Name</label>
                 <input
                   type="text"
-                  placeholder="e.g. Dangote Logistics Ltd or John Enterprise"
+                  placeholder="e.g. Dangote Logistics or John Enterprise"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
@@ -468,7 +466,7 @@ export const AuthView = () => {
                   color: '#0F5132',
                 }}
               >
-                ✓ Auto-seeds 8 Nigerian SME default categories upon registration (Fuel, Salaries, Transport, Rent, etc.)
+                ✓ Automatically sets up default spending categories (Fuel, Salaries, Transport, Rent, Utilities)
               </div>
 
               <button
@@ -486,13 +484,12 @@ export const AuthView = () => {
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justify: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
                 }}
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Create SME Account
+                Create Account
               </button>
             </form>
 
