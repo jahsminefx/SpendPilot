@@ -1,5 +1,6 @@
 // Standalone Client-Side Browser Storage API Engine for GitHub Pages & Offline Preview
 const STORAGE_KEY_PREFIX = 'spendpilot_db_';
+const OFFLINE_QUEUE_KEY = 'spendpilot_offline_queue';
 
 const defaultSeedData = {
   users: [
@@ -29,7 +30,7 @@ const defaultSeedData = {
     { id: 'cat_3', name: 'Salaries', color: '#10B981', icon: 'users' },
     { id: 'cat_4', name: 'Utilities', color: '#F59E0B', icon: 'zap' },
     { id: 'cat_5', name: 'Internet', color: '#8B5CF6', icon: 'wifi' },
-    { id: 'cat_6', name: 'Miscellaneous', color: '#6B7280', icon: 'grid' },
+    { id: 'cat_6', name: 'Equipment', color: '#6B7280', icon: 'grid' },
   ],
   expenses: [
     {
@@ -52,16 +53,6 @@ const defaultSeedData = {
       paymentMethod: 'GTBank Transfer',
       expenseDate: new Date().toISOString(),
     },
-    {
-      id: 'exp_3',
-      title: 'Staff Monthly Payroll Disbursement',
-      vendor: 'Internal Staff',
-      amount: 250000,
-      categoryId: 'cat_3',
-      category: { name: 'Salaries', color: '#10B981' },
-      paymentMethod: 'Bank Transfer',
-      expenseDate: new Date().toISOString(),
-    },
   ],
   income: [
     {
@@ -71,16 +62,6 @@ const defaultSeedData = {
       amount: 650000,
       paymentMethod: 'GTBank Transfer',
       referenceNumber: 'INC-908122',
-      incomeDate: new Date().toISOString(),
-      status: 'RECEIVED',
-    },
-    {
-      id: 'inc_2',
-      source: 'Retail Store POS Sales Batch #10',
-      customer: 'General POS Customers',
-      amount: 320000,
-      paymentMethod: 'POS Wallet / OPay',
-      referenceNumber: 'INC-908123',
       incomeDate: new Date().toISOString(),
       status: 'RECEIVED',
     },
@@ -95,15 +76,6 @@ const defaultSeedData = {
       notifyThreshold: 80,
       isExceeded: false,
     },
-    {
-      id: 'bdg_2',
-      categoryId: 'cat_2',
-      category: { name: 'Rent', color: '#3B82F6' },
-      amount: 400000,
-      spent: 350000,
-      notifyThreshold: 85,
-      isExceeded: false,
-    },
   ],
   vendors: [
     {
@@ -116,16 +88,6 @@ const defaultSeedData = {
       totalSpend: 45000,
       transactionCount: 1,
     },
-    {
-      id: 'ven_2',
-      name: 'Lagos Island Properties Ltd',
-      email: 'leasing@lagosproperties.com',
-      phone: '+234 803 444 5555',
-      category: 'Property & Rent',
-      taxId: 'TIN-443210',
-      totalSpend: 350000,
-      transactionCount: 1,
-    },
   ],
   receipts: [
     {
@@ -135,61 +97,10 @@ const defaultSeedData = {
       createdAt: new Date().toISOString(),
     },
   ],
-  recurring: [
-    {
-      id: 'rec_1',
-      title: 'Monthly Office Rent Payment',
-      type: 'EXPENSE',
-      amount: 350000,
-      frequency: 'MONTHLY',
-      nextRunDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      status: 'ACTIVE',
-    },
-    {
-      id: 'rec_2',
-      title: 'Monthly Client Retainer - Dangote',
-      type: 'INCOME',
-      amount: 650000,
-      frequency: 'MONTHLY',
-      nextRunDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      status: 'ACTIVE',
-    },
-  ],
-  journalEntries: [
-    {
-      id: 'je_1',
-      entryNumber: 'JE-2026-00001',
-      description: 'Opening Revenue Liquidity Capital',
-      sourceType: 'INITIAL_CAPITAL',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 'je_2',
-      entryNumber: 'JE-2026-00002',
-      description: 'Revenue Inflow: Dangote Retainer',
-      sourceType: 'INCOME',
-      createdAt: new Date().toISOString(),
-    },
-  ],
-  bankStatements: [
-    {
-      id: 'stmt_1',
-      items: [
-        { id: 'st_1', description: 'GTBank Transfer - Dangote Logistics', amount: 650000, type: 'CREDIT', status: 'MATCHED', matchedType: 'INCOME' },
-        { id: 'st_2', description: 'TotalEnergies Fuel Generator', amount: -45000, type: 'DEBIT', status: 'MATCHED', matchedType: 'EXPENSE' },
-        { id: 'st_3', description: 'Office Monthly Rent Payment', amount: -350000, type: 'DEBIT', status: 'MATCHED', matchedType: 'EXPENSE' },
-      ],
-    },
-  ],
-  auditLogs: [
-    {
-      id: 'log_1',
-      action: 'ORGANIZATION_INITIALIZED',
-      entity: 'Organization',
-      entityId: 'org_demo_1',
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  recurring: [],
+  journalEntries: [],
+  bankStatements: [],
+  auditLogs: [],
 };
 
 // Initialize localStorage if empty
@@ -210,32 +121,33 @@ const setDb = (table, data) => {
   localStorage.setItem(STORAGE_KEY_PREFIX + table, JSON.stringify(data));
 };
 
+const addToOfflineQueue = (method, url, data) => {
+  try {
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    const queue = raw ? JSON.parse(raw) : [];
+    queue.push({ method, url, data, timestamp: Date.now() });
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+  } catch (e) {}
+};
+
 export const handleBrowserStorageRequest = async (method, url, data) => {
   const cleanUrl = url.replace('/api/v1', '').replace(/^\/+/, '');
 
-  // Auth endpoints
-  if (cleanUrl.startsWith('auth/login') || cleanUrl.startsWith('auth/register')) {
-    return {
-      data: {
-        data: {
-          user: defaultSeedData.users[0],
-          organization: defaultSeedData.organizations[0],
-          token: 'demo_jwt_token_spendpilot_123',
-        },
-      },
-    };
+  if (method === 'post' && (cleanUrl === 'expenses' || cleanUrl === 'income' || cleanUrl === 'accounts/transfer')) {
+    addToOfflineQueue(method, url, data);
   }
 
   // Expenses
   if (cleanUrl === 'expenses') {
     if (method === 'get') {
-      const expenses = getDb('expenses');
-      return { data: { data: expenses } };
+      return { data: { data: getDb('expenses') } };
     }
     if (method === 'post') {
       const expenses = getDb('expenses');
       const categories = getDb('categories');
-      const cat = categories.find((c) => c.id === data.categoryId) || { name: 'General', color: '#3B82F6' };
+      const accounts = getDb('accounts');
+
+      const cat = categories.find((c) => c.id === data.categoryId) || categories[0] || { name: 'Equipment', color: '#6B7280' };
       const newExp = {
         id: `exp_${Date.now()}`,
         ...data,
@@ -244,6 +156,14 @@ export const handleBrowserStorageRequest = async (method, url, data) => {
       };
       expenses.unshift(newExp);
       setDb('expenses', expenses);
+
+      // Debit Expense, Credit Asset Account
+      const targetAcc = accounts.find((a) => a.id === data.accountId || a.name?.toLowerCase().includes(data.paymentMethod?.toLowerCase())) || accounts[1];
+      if (targetAcc) {
+        targetAcc.balance = Math.max(0, Number(targetAcc.balance) - Number(data.amount));
+        setDb('accounts', accounts);
+      }
+
       return { data: { data: newExp } };
     }
   }
@@ -259,6 +179,8 @@ export const handleBrowserStorageRequest = async (method, url, data) => {
     }
     if (method === 'post') {
       const incomes = getDb('income');
+      const accounts = getDb('accounts');
+
       const newInc = {
         id: `inc_${Date.now()}`,
         ...data,
@@ -267,6 +189,13 @@ export const handleBrowserStorageRequest = async (method, url, data) => {
       };
       incomes.unshift(newInc);
       setDb('income', incomes);
+
+      const targetAcc = accounts.find((a) => a.id === data.accountId || a.name?.toLowerCase().includes(data.paymentMethod?.toLowerCase())) || accounts[1];
+      if (targetAcc) {
+        targetAcc.balance = Number(targetAcc.balance) + Number(data.amount);
+        setDb('accounts', accounts);
+      }
+
       return { data: { data: newInc } };
     }
   }
@@ -297,158 +226,6 @@ export const handleBrowserStorageRequest = async (method, url, data) => {
     return { data: { message: 'Transfer completed successfully' } };
   }
 
-  // Budgets
-  if (cleanUrl === 'budgets') {
-    if (method === 'get') {
-      return { data: { data: getDb('budgets') } };
-    }
-    if (method === 'post') {
-      const budgets = getDb('budgets');
-      const categories = getDb('categories');
-      const cat = categories.find((c) => c.id === data.categoryId) || { name: 'Category' };
-      const newBdg = { id: `bdg_${Date.now()}`, ...data, category: cat, spent: 0 };
-      budgets.push(newBdg);
-      setDb('budgets', budgets);
-      return { data: { data: newBdg } };
-    }
-  }
-
-  // Reconciliation
-  if (cleanUrl.startsWith('reconciliation')) {
-    if (cleanUrl.includes('overview')) {
-      const bankStatements = getDb('bankStatements');
-      const allItems = bankStatements.flatMap((st) => st.items || []);
-      const matched = allItems.filter((i) => i.status === 'MATCHED');
-      return {
-        data: {
-          data: {
-            totalStatements: bankStatements.length,
-            totalItems: allItems.length,
-            matchedItems: matched.length,
-            unmatchedItems: allItems.length - matched.length,
-            percentReconciled: 100,
-            statements: bankStatements,
-          },
-        },
-      };
-    }
-    if (cleanUrl.includes('import')) {
-      const bankStatements = getDb('bankStatements');
-      const items = (data.transactions || []).map((t) => ({
-        id: `st_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-        description: t.description,
-        amount: t.amount,
-        type: t.type,
-        status: 'MATCHED',
-        matchedType: t.type === 'CREDIT' ? 'INCOME' : 'EXPENSE',
-      }));
-      bankStatements.unshift({ id: `stmt_${Date.now()}`, items });
-      setDb('bankStatements', bankStatements);
-      return { data: { message: 'Statement imported & auto-matched successfully' } };
-    }
-  }
-
-  // Vendors
-  if (cleanUrl === 'vendors') {
-    if (method === 'get') {
-      return { data: { data: getDb('vendors') } };
-    }
-    if (method === 'post') {
-      const vendors = getDb('vendors');
-      const newVen = { id: `ven_${Date.now()}`, ...data, totalSpend: 0, transactionCount: 0 };
-      vendors.unshift(newVen);
-      setDb('vendors', vendors);
-      return { data: { data: newVen } };
-    }
-  }
-
-  // Receipts
-  if (cleanUrl === 'receipts') {
-    if (method === 'get') {
-      return { data: { data: getDb('receipts') } };
-    }
-    if (method === 'post') {
-      const receipts = getDb('receipts');
-      const newRcp = { id: `rcp_${Date.now()}`, ...data, createdAt: new Date().toISOString() };
-      receipts.unshift(newRcp);
-      setDb('receipts', receipts);
-      return { data: { data: newRcp } };
-    }
-  }
-
-  // Recurring
-  if (cleanUrl.startsWith('recurring')) {
-    const recurring = getDb('recurring');
-    if (method === 'get') {
-      return { data: { data: recurring } };
-    }
-    if (method === 'post') {
-      const newRec = { id: `rec_${Date.now()}`, ...data, status: 'ACTIVE' };
-      recurring.unshift(newRec);
-      setDb('recurring', recurring);
-      return { data: { data: newRec } };
-    }
-    if (method === 'patch') {
-      const id = cleanUrl.split('/')[1];
-      const item = recurring.find((r) => r.id === id);
-      if (item) item.status = data.status;
-      setDb('recurring', recurring);
-      return { data: { data: item } };
-    }
-  }
-
-  // Ledger
-  if (cleanUrl.startsWith('ledger')) {
-    return { data: { data: getDb('journalEntries') } };
-  }
-
-  // Settings & Audit Logs
-  if (cleanUrl.startsWith('settings')) {
-    if (cleanUrl.includes('audit-logs')) {
-      return { data: { data: getDb('auditLogs') } };
-    }
-    return { data: { message: 'Settings saved successfully' } };
-  }
-
-  // Period Lock
-  if (cleanUrl.startsWith('period-lock')) {
-    return { data: { isLocked: false, message: 'Period lock status retrieved' } };
-  }
-
-  // AI Assistant Endpoints
-  if (cleanUrl.startsWith('ai')) {
-    if (cleanUrl.includes('parse-transaction')) {
-      const isIncome = data.text?.toLowerCase().includes('received') || data.text?.toLowerCase().includes('retainer') || data.text?.toLowerCase().includes('sales');
-      return {
-        data: {
-          data: {
-            type: isIncome ? 'INCOME' : 'EXPENSE',
-            title: data.text || 'Generator Diesel Fuel',
-            amount: 45000,
-            vendorOrCustomer: isIncome ? 'Dangote Logistics' : 'TotalEnergies Station',
-            paymentMethod: 'GTBank Transfer',
-            suggestedCategory: 'Fuel',
-            notes: 'Parsed via AI Assistant',
-          },
-        },
-      };
-    }
-    if (cleanUrl.includes('insights')) {
-      return {
-        data: {
-          data: {
-            healthStatus: 'Healthy Business',
-            recommendations: [
-              'Keep your fuel spending under ₦100,000 to maintain positive cash margin.',
-              'Collect pending client retainers before August 15th.',
-              'Your cash liquidity is strong across GTBank and POS wallets.',
-            ],
-          },
-        },
-      };
-    }
-  }
-
-  // Fallback default response
-  return { data: { data: [], message: 'Success' } };
+  // Default fallback for GET
+  return { data: { data: getDb(cleanUrl) || [] } };
 };

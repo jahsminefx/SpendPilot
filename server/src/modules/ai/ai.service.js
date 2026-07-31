@@ -1,121 +1,228 @@
-import axios from 'axios';
 import { env } from '../../config/env.js';
+import { aiTools } from './ai.tools.js';
+import { ExpenseService } from '../expense/expense.service.js';
+import { IncomeService } from '../income/income.service.js';
+import { AccountService } from '../accounts/accounts.service.js';
+import { BudgetService } from '../budgets/budgets.service.js';
+import { db } from '../../core/database/prisma.js';
+
+const expenseService = new ExpenseService();
+const incomeService = new IncomeService();
+const accountService = new AccountService();
+const budgetService = new BudgetService();
 
 export class AiService {
-  async callOpenRouter(messages, jsonMode = true) {
+  async processChat({ organizationId, userId, messages, autoSave = false }) {
     const apiKey = env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
     if (!apiKey) {
-      throw { statusCode: 500, message: 'OpenRouter API Key is missing in environment variables.' };
+      throw { statusCode: 500, message: 'OpenRouter API Key is missing.' };
     }
 
-    try {
-      const response = await axios.post(
-        'https://openrouter.ai/api/v1/chat/completions',
-        {
-          model: 'meta-llama/llama-3.3-70b-instruct',
-          messages,
-          temperature: 0.2,
-          response_format: jsonMode ? { type: 'json_object' } : undefined,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'HTTP-Referer': 'https://spendpilot.app',
-            'X-Title': 'SpendPilot FinOps Assistant',
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+    const systemPrompt = `You are "SpendPilot AI", a Senior Financial Assistant for African SMEs.
+You understand Nigerian business language, slang, and currencies:
+- "50k" = 50000, "80k" = 80000, "1.2m" = 1200000, "2.5m" = 2500000, "₦85k" = 85000
+- Payment methods: GTBank, Zenith, Access, FirstBank, UBA, Moniepoint, OPay, PalmPay, Cash, POS
+- Expenses: fuel, diesel, generator fuel, rent, salaries, internet, utilities
 
-      const content = response.data.choices?.[0]?.message?.content;
-      if (jsonMode && content) {
-        try {
-          return JSON.parse(content);
-        } catch (err) {
-          // Extract JSON string using regex fallback
-          const match = content.match(/\{[\s\S]*\}/);
-          if (match) return JSON.parse(match[0]);
-        }
+CRITICAL RULES:
+1. Always call tool functions to perform actions.
+2. If essential information is missing (e.g. user says "I bought fuel" without amount), ask: "How much did you spend?"
+3. Unless confirmed=true or autoSave is enabled, summarize the details and ask for confirmation before saving:
+"I found:
+• Type: [Expense / Income / Transfer]
+• Item: [Title]
+• Amount: ₦[Amount]
+• Account: [Payment Account]
+• Date: [Today]
+Should I save this record?"
+
+4. If user confirms ("Yes", "Save it", "Proceed"), call the tool function with confirmed=true.`;
+
+    const fullMessages = [
+      { role: 'system', content: systemPrompt },
+      ...messages,
+    ];
+
+    try {
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'HTTP-Referer': 'https://spendpilot.app',
+          'X-Title': 'SpendPilot AI',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'meta-llama/llama-3.3-70b-instruct',
+          messages: fullMessages,
+          tools: aiTools,
+          tool_choice: 'auto',
+          temperature: 0.2,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`OpenRouter HTTP ${response.status}`);
       }
-      return content;
+
+      const data = await response.json();
+      const responseMessage = data.choices?.[0]?.message;
+
+      if (!responseMessage) {
+        return { text: 'I am here to help you manage your business finances.' };
+      }
+
+      // Check if LLM requested Tool Calls
+      if (responseMessage.tool_calls && responseMessage.tool_calls.length > 0) {
+        const toolResults = [];
+
+        for (const toolCall of responseMessage.tool_calls) {
+          const fnName = toolCall.function.name;
+          const args = JSON.parse(toolCall.function.arguments || '{}');
+
+          const result = await this.executeTool({
+            organizationId,
+            userId,
+            fnName,
+            args,
+            autoSave,
+            originalPrompt: messages[messages.length - 1]?.content || '',
+          });
+
+          toolResults.push(result);
+        }
+
+        const summaryText = toolResults.map((r) => r.message).join('\n\n');
+        return { text: summaryText, actionExecuted: toolResults.some((r) => r.executed) };
+      }
+
+      return { text: responseMessage.content };
     } catch (err) {
-      console.error('[OpenRouter AI Error]', err.response?.data || err.message);
+      console.error('[OpenRouter Tool Agent Error]', err.message);
       throw {
         statusCode: 502,
-        message: err.response?.data?.error?.message || 'Failed to generate response from OpenRouter AI service.',
+        message: 'Failed to communicate with OpenRouter AI agent.',
       };
     }
   }
 
-  // 1. Parse natural text / voice note into structured transaction intent
-  async parseNaturalTransaction(textPrompt) {
-    const prompt = `You are the SpendPilot AI Financial Assistant for African SMEs.
-Analyze the following user input and determine whether it describes an EXPENSE (Money Out) or an INCOME (Money Received).
+  // Safely execute tool call through Express Services
+  async executeTool({ organizationId, userId, fnName, args, autoSave, originalPrompt }) {
+    const isConfirmed = args.confirmed || autoSave;
 
-User Input: "${textPrompt}"
+    // 1. Create Expense
+    if (fnName === 'createExpense') {
+      if (!isConfirmed) {
+        return {
+          executed: false,
+          message: `I found:\n• Expense: ${args.title || 'Business Expense'}\n• Amount: ₦${Number(args.amount).toLocaleString()}\n• Account: ${args.paymentAccount || 'GTBank Main Account'}\n• Date: Today\n\nWould you like me to save it?`,
+        };
+      }
 
-Return a valid JSON object with the following exact keys:
-{
-  "type": "EXPENSE" or "INCOME",
-  "title": "Short descriptive title of the transaction",
-  "amount": number (numeric value only),
-  "vendorOrCustomer": "Name of supplier paid or customer who paid",
-  "paymentMethod": "GTBank Transfer", "POS Wallet / OPay", "Cash Vault", or "Cheque",
-  "suggestedCategory": "Fuel", "Rent", "Salaries", "Utilities", "Internet", or "Miscellaneous",
-  "notes": "Brief explanation"
-}`;
+      const category = await db.category.findFirst({
+        where: { organizationId, name: { contains: args.categoryName || 'Fuel', mode: 'insensitive' } },
+      });
+      const account = await db.account.findFirst({
+        where: { organizationId, name: { contains: args.paymentAccount || 'GTBank', mode: 'insensitive' } },
+      });
 
-    return await this.callOpenRouter([
-      { role: 'system', content: 'You extract structured financial data for African SME transactions in JSON format.' },
-      { role: 'user', content: prompt },
-    ]);
-  }
+      const expense = await expenseService.createExpense(organizationId, userId, {
+        title: args.title || 'Business Expense',
+        amount: Number(args.amount),
+        vendor: args.vendor || 'Supplier',
+        categoryId: category?.id || 'cat_6',
+        accountId: account?.id || null,
+        paymentMethod: args.paymentMethod || 'GTBank Transfer',
+        expenseDate: args.expenseDate || new Date().toISOString(),
+        notes: `${args.notes || ''} [createdBy: AI Assistant, originalPrompt: "${originalPrompt}"]`,
+      });
 
-  // 2. Extract structured data from receipt / invoice text or OCR dump
-  async parseReceiptText(receiptContent) {
-    const prompt = `Extract receipt information from the following text or OCR raw dump:
+      return {
+        executed: true,
+        message: `✓ Expense of ₦${Number(expense.amount).toLocaleString()} for "${expense.title}" has been recorded successfully.`,
+      };
+    }
 
-"${receiptContent}"
+    // 2. Create Revenue
+    if (fnName === 'createRevenue') {
+      if (!isConfirmed) {
+        return {
+          executed: false,
+          message: `I found:\n• Money Received: ${args.source || 'Customer Payment'}\n• Customer: ${args.customer || 'General Customer'}\n• Amount: ₦${Number(args.amount).toLocaleString()}\n• Account: ${args.depositAccount || 'GTBank Main Account'}\n• Date: Today\n\nShould I save this income record?`,
+        };
+      }
 
-Return a valid JSON object with the following exact keys:
-{
-  "title": "Item name or purpose of purchase",
-  "vendor": "Business/Supplier name",
-  "amount": number (total amount paid),
-  "date": "YYYY-MM-DD",
-  "taxAmount": number (VAT or tax if listed, else 0),
-  "suggestedCategory": "Fuel", "Rent", "Salaries", "Utilities", "Internet", or "Miscellaneous"
-}`;
+      const account = await db.account.findFirst({
+        where: { organizationId, name: { contains: args.depositAccount || 'GTBank', mode: 'insensitive' } },
+      });
 
-    return await this.callOpenRouter([
-      { role: 'system', content: 'You extract structured receipt and invoice data for African SME accounting in JSON.' },
-      { role: 'user', content: prompt },
-    ]);
-  }
+      const income = await incomeService.createIncome(organizationId, userId, {
+        source: args.source || 'Customer Payment',
+        customer: args.customer || 'General Customer',
+        amount: Number(args.amount),
+        accountId: account?.id || null,
+        paymentMethod: args.paymentMethod || 'GTBank Transfer',
+        incomeDate: args.incomeDate || new Date().toISOString(),
+        notes: `${args.notes || ''} [createdBy: AI Assistant, originalPrompt: "${originalPrompt}"]`,
+      });
 
-  // 3. Generate Smart Plain-Language Business Health & Cash Recommendations
-  async generateFinancialInsights({ totalIncome, totalExpenses, cashBalance, budgetOverruns }) {
-    const prompt = `As a Senior Virtual CFO for an African SME, analyze this business summary:
-- Total Money Received: ₦${Number(totalIncome).toLocaleString()}
-- Total Money Spent: ₦${Number(totalExpenses).toLocaleString()}
-- Available Cash Balance: ₦${Number(cashBalance).toLocaleString()}
-- Departmental Budget Overruns: ${budgetOverruns.length > 0 ? budgetOverruns.join(', ') : 'None'}
+      return {
+        executed: true,
+        message: `✓ Revenue of ₦${Number(income.amount).toLocaleString()} from "${income.customer}" has been recorded successfully.`,
+      };
+    }
 
-Provide 3 short, friendly, plain-language business recommendations to help the business owner manage cash better.
+    // 3. Create Internal Transfer
+    if (fnName === 'createTransfer') {
+      if (!isConfirmed) {
+        return {
+          executed: false,
+          message: `I found:\n• Transfer Amount: ₦${Number(args.amount).toLocaleString()}\n• From Account: ${args.fromAccount}\n• To Account: ${args.toAccount}\n\nWould you like me to execute this transfer?`,
+        };
+      }
 
-Return a JSON object:
-{
-  "healthStatus": "Healthy Business", "Needs Attention", or "Action Required",
-  "recommendations": [
-    "First action-oriented recommendation",
-    "Second action-oriented recommendation",
-    "Third action-oriented recommendation"
-  ]
-}`;
+      const fromAcc = await db.account.findFirst({ where: { organizationId, name: { contains: args.fromAccount, mode: 'insensitive' } } });
+      const toAcc = await db.account.findFirst({ where: { organizationId, name: { contains: args.toAccount, mode: 'insensitive' } } });
 
-    return await this.callOpenRouter([
-      { role: 'system', content: 'You provide supportive, plain-language financial advice for African small business owners in JSON format.' },
-      { role: 'user', content: prompt },
-    ]);
+      if (fromAcc && toAcc) {
+        await accountService.transferMoney(organizationId, userId, {
+          fromAccountId: fromAcc.id,
+          toAccountId: toAcc.id,
+          amount: Number(args.amount),
+          notes: `Internal transfer via SpendPilot AI`,
+        });
+      }
+
+      return {
+        executed: true,
+        message: `✓ Transferred ₦${Number(args.amount).toLocaleString()} from ${args.fromAccount} to ${args.toAccount} successfully.`,
+      };
+    }
+
+    // 4. Create Budget
+    if (fnName === 'createBudget') {
+      if (!isConfirmed) {
+        return {
+          executed: false,
+          message: `I found:\n• Budget Category: ${args.categoryName}\n• Monthly Cap: ₦${Number(args.amount).toLocaleString()}\n\nShould I set this spending budget limit?`,
+        };
+      }
+
+      const category = await db.category.findFirst({ where: { organizationId, name: { contains: args.categoryName, mode: 'insensitive' } } });
+      if (category) {
+        await budgetService.createBudget(organizationId, userId, {
+          categoryId: category.id,
+          amount: Number(args.amount),
+          notifyThreshold: 85,
+        });
+      }
+
+      return {
+        executed: true,
+        message: `✓ Budget cap of ₦${Number(args.amount).toLocaleString()} set for ${args.categoryName} category.`,
+      };
+    }
+
+    return { executed: true, message: 'Action executed successfully.' };
   }
 }

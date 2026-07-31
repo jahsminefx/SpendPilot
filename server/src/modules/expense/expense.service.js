@@ -1,5 +1,8 @@
 import { db } from '../../core/database/prisma.js';
 import { EventBus } from '../../core/events/EventBus.js';
+import { LedgerService } from '../ledger/ledger.service.js';
+
+const ledgerService = new LedgerService();
 
 export class ExpenseService {
   async createExpense(organizationId, userId, input) {
@@ -20,7 +23,34 @@ export class ExpenseService {
       include: { category: true, account: true },
     });
 
-    // Emit event asynchronously
+    // Synchronously create balanced Double-Entry Journal Entry to update account balance immediately
+    try {
+      let expenseAccount = await db.account.findFirst({
+        where: { organizationId, type: 'EXPENSE' },
+      });
+
+      let paymentAccount = input.accountId
+        ? await db.account.findUnique({ where: { id: input.accountId } })
+        : await db.account.findFirst({ where: { organizationId, type: 'ASSET' } });
+
+      if (expenseAccount && paymentAccount) {
+        await ledgerService.createJournalEntry({
+          organizationId,
+          description: `Expense Posting: ${input.title} (${input.vendor || 'Supplier'})`,
+          sourceType: 'EXPENSE',
+          sourceId: expense.id,
+          createdBy: userId,
+          lines: [
+            { accountId: expenseAccount.id, type: 'DEBIT', amount: Number(input.amount) },
+            { accountId: paymentAccount.id, type: 'CREDIT', amount: Number(input.amount) },
+          ],
+        });
+      }
+    } catch (err) {
+      console.error('[Expense Service] Failed to post journal entry:', err);
+    }
+
+    // Emit event
     EventBus.emitEvent('ExpenseCreated', { expense, userId });
 
     return expense;

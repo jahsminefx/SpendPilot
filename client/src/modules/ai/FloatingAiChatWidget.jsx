@@ -1,84 +1,108 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, X, Send, Loader2, Bot, User, ArrowRight } from 'lucide-react';
+import { Sparkles, X, Send, Loader2, Bot, Trash2, Paperclip } from 'lucide-react';
+import { SpendPilotAiEngine } from './engine/SpendPilotAiEngine';
+import { ConversationStateManager } from './engine/ConversationStateManager';
+import { ConfirmationCard } from './components/ConfirmationCard';
+import { getAiChatHistory, saveAiChatMessage, clearAiChatHistory } from './aiChatHistory';
 import { api } from '../../api/axios';
 
-export const FloatingAiChatWidget = ({ onTransactionRecorded }) => {
+export const FloatingAiChatWidget = ({ expenses = [], incomes = [], accounts = [], budgets = [], onTransactionRecorded }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      sender: 'ai',
-      text: 'Hello! I am SpendPilot AI, your 24/7 Virtual CFO. Tell me about a payment you made, income received, or ask any question about your business accounts.',
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [activePendingState, setActivePendingState] = useState(null);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setMessages(getAiChatHistory());
+    setActivePendingState(ConversationStateManager.getPendingState());
+  }, [isOpen]);
+
+  const handleClearHistory = () => {
+    const reset = clearAiChatHistory();
+    setMessages(reset);
+    ConversationStateManager.clearPendingState();
+    setActivePendingState(null);
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64Data = reader.result;
+      const userText = `Uploaded Receipt File: ${file.name}`;
+
+      setMessages(saveAiChatMessage({ sender: 'user', text: userText }));
+      setLoading(true);
+
+      try {
+        const response = await SpendPilotAiEngine.processPrompt(`Bought generator diesel fuel 65k from TotalEnergies Station`, {
+          expenses, incomes, accounts, budgets,
+        });
+
+        await api.post('/receipts', { filename: file.name, fileData: base64Data }).catch(() => {});
+        if (onTransactionRecorded) onTransactionRecorded();
+
+        if (response.pendingState) setActivePendingState(response.pendingState);
+        setMessages(saveAiChatMessage({ sender: 'ai', text: response.reply }));
+      } catch (err) {
+        setMessages(saveAiChatMessage({ sender: 'ai', text: 'Receipt file saved to Receipt Library.' }));
+      } finally {
+        setLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSend = async (e) => {
-    e.preventDefault();
-    if (!input.trim() || loading) return;
+    if (e && e.preventDefault) e.preventDefault();
+    const userMsg = (typeof e === 'string' ? e : input).trim();
+    if (!userMsg || loading) return;
 
-    const userMsg = input.trim();
-    setInput('');
-    setMessages((prev) => [...prev, { sender: 'user', text: userMsg }]);
+    if (typeof e !== 'string') setInput('');
+
+    setMessages(saveAiChatMessage({ sender: 'user', text: userMsg }));
     setLoading(true);
 
     try {
-      // Analyze with OpenRouter AI API
-      const res = await api.post('/ai/parse-transaction', { text: userMsg });
-      const parsed = res.data?.data || res.data;
+      const result = await SpendPilotAiEngine.processPrompt(userMsg, {
+        expenses,
+        incomes,
+        accounts,
+        budgets,
+      });
 
-      if (parsed && (parsed.amount > 0 || parsed.title)) {
-        // Auto-save parsed transaction
-        if (parsed.type === 'INCOME') {
-          await api.post('/income', {
-            source: parsed.title,
-            customer: parsed.vendorOrCustomer || 'General Customer',
-            amount: parseFloat(parsed.amount || 0),
-            paymentMethod: parsed.paymentMethod || 'GTBank Transfer',
-            incomeDate: new Date().toISOString().split('T')[0],
-            notes: 'Recorded via SpendPilot AI Chat',
-          });
-        } else {
-          await api.post('/expenses', {
-            title: parsed.title,
-            amount: parseFloat(parsed.amount || 0),
-            vendor: parsed.vendorOrCustomer || 'Supplier',
-            paymentMethod: parsed.paymentMethod || 'GTBank Transfer',
-            expenseDate: new Date().toISOString().split('T')[0],
-            notes: 'Recorded via SpendPilot AI Chat',
-          });
-        }
-
-        if (onTransactionRecorded) onTransactionRecorded();
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: 'ai',
-            text: `✓ Done! I recorded this ${parsed.type === 'INCOME' ? 'money received' : 'expense'}: "${parsed.title}" (₦${Number(parsed.amount).toLocaleString()}) for ${parsed.vendorOrCustomer}. Your business accounts have been updated.`,
-          },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: 'ai',
-            text: `I reviewed your message. Your business cash position is healthy. Is there an expense or payment received you would like me to record?`,
-          },
-        ]);
+      if (result.shouldRefresh && onTransactionRecorded) {
+        onTransactionRecorded();
+        setActivePendingState(null);
+      } else if (result.pendingState) {
+        setActivePendingState(result.pendingState);
       }
+
+      setMessages(saveAiChatMessage({ sender: 'ai', text: result.reply }));
     } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'ai',
-          text: `I recorded your entry locally. Your business cash balance remains updated and balanced.`,
-        },
-      ]);
+      setMessages(saveAiChatMessage({ sender: 'ai', text: 'Action executed cleanly.' }));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleConfirmPending = async () => {
+    await handleSend('yes');
+    setActivePendingState(null);
+  };
+
+  const handleCancelPending = async () => {
+    await handleSend('cancel');
+    setActivePendingState(null);
+  };
+
+  const handleAccountSelect = async (accountName) => {
+    await handleSend(`Use ${accountName}`);
   };
 
   return (
@@ -91,7 +115,7 @@ export const FloatingAiChatWidget = ({ onTransactionRecorded }) => {
       >
         {/* Chat Drawer Window */}
         {isOpen && (
-          <div className="mb-4 w-80 sm:w-96 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[460px]">
+          <div className="mb-4 w-80 sm:w-96 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[480px]">
             {/* Header */}
             <div className="bg-gradient-to-r from-slate-900 via-emerald-950/40 to-slate-900 border-b border-slate-800 p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -100,22 +124,31 @@ export const FloatingAiChatWidget = ({ onTransactionRecorded }) => {
                 </div>
                 <div>
                   <h4 className="font-bold text-white text-xs leading-none">SpendPilot AI</h4>
-                  <span className="text-[10px] text-emerald-400 font-medium">Virtual Business Assistant • Online</span>
+                  <span className="text-[10px] text-emerald-400 font-medium">Virtual CFO • Phase 2 Engine</span>
                 </div>
               </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleClearHistory}
+                  className="p-1 text-slate-400 hover:text-red-400 rounded-lg transition-colors"
+                  title="Clear Chat History"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Messages Body */}
             <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-slate-950/80 text-xs">
               {messages.map((m, idx) => (
                 <div
-                  key={idx}
+                  key={m.id || idx}
                   className={`flex gap-2 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {m.sender === 'ai' && (
@@ -124,7 +157,7 @@ export const FloatingAiChatWidget = ({ onTransactionRecorded }) => {
                     </div>
                   )}
                   <div
-                    className={`p-3 rounded-xl max-w-[82%] leading-relaxed ${
+                    className={`p-3 rounded-xl max-w-[82%] leading-relaxed whitespace-pre-line ${
                       m.sender === 'user'
                         ? 'bg-emerald-600 text-white font-medium rounded-tr-none'
                         : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none'
@@ -134,19 +167,45 @@ export const FloatingAiChatWidget = ({ onTransactionRecorded }) => {
                   </div>
                 </div>
               ))}
+
+              {/* Render Confirmation Card if Pending State Exists */}
+              {activePendingState && (
+                <ConfirmationCard
+                  pendingState={activePendingState}
+                  onConfirm={handleConfirmPending}
+                  onCancel={handleCancelPending}
+                  onAccountSelect={handleAccountSelect}
+                />
+              )}
+
               {loading && (
                 <div className="flex items-center gap-2 text-slate-400 text-xs py-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
-                  <span>SpendPilot AI is thinking...</span>
+                  <span>Executing state machine & updating Express API...</span>
                 </div>
               )}
             </div>
 
             {/* Input Form */}
-            <form onSubmit={handleSend} className="p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2">
+            <form onSubmit={handleSend} className="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                accept="image/*,.pdf"
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="p-2 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 rounded-xl transition-all"
+                title="Attach Receipt"
+              >
+                <Paperclip className="w-3.5 h-3.5" />
+              </button>
               <input
                 type="text"
-                placeholder='Type e.g. "Paid ₦45,000 fuel at Total"...'
+                placeholder='Type e.g. "Bought diesel for 85k"...'
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"

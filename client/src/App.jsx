@@ -187,6 +187,7 @@ export const AppWorkspace = () => {
               expenses={expenses}
               incomes={incomes}
               accounts={accounts}
+              budgets={budgets}
               onTransactionRecorded={fetchAppData}
             />
           )}
@@ -207,7 +208,7 @@ export const AppWorkspace = () => {
             />
           )}
           {activeTab === 'accounts' && (
-            <AccountList accounts={accounts} onAccountAdded={fetchAppData} />
+            <AccountList accounts={accounts} expenses={expenses} incomes={incomes} onAccountAdded={fetchAppData} />
           )}
           {activeTab === 'reconciliation' && (
             <ReconciliationDashboard accounts={accounts} />
@@ -227,7 +228,13 @@ export const AppWorkspace = () => {
       </div>
 
       {/* Global Movable Floating AI Chat Widget across all pages */}
-      <FloatingAiChatWidget onTransactionRecorded={fetchAppData} />
+      <FloatingAiChatWidget
+        expenses={expenses}
+        incomes={incomes}
+        accounts={accounts}
+        budgets={budgets}
+        onTransactionRecorded={fetchAppData}
+      />
 
       {/* Global Modals & Drawers */}
       <GlobalSearchModal
